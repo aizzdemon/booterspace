@@ -743,7 +743,6 @@
     }
     refreshGovtTests.addEventListener("click", loadGovtTests);
 
-    const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const govtJobsList = document.getElementById("govtJobsList");
     const stateFilter = document.getElementById("stateFilter");
