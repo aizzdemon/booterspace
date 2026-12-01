@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f2744"><title>Manage Exam Buttons — BooterSpace</title>
+<script src="public/js/env-config.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#0f172a;font-family:Arial,sans-serif}.wrap{max-width:850px;margin:40px auto;padding:20px}.panel{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:24px;box-shadow:0 8px 24px #0f172a0d}.hidden{display:none!important}h1{margin:0 0 8px;color:#0f2744}.muted{color:#64748b;font-size:14px;line-height:1.5}label{display:block;font-weight:700;font-size:13px;margin:16px 0 7px}input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px}button,.btn{border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}.primary{background:#0f2744;color:white}.danger{background:#fee2e2;color:#991b1b}.item{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #e2e8f0;padding:14px;border-radius:12px;margin-top:10px}.item a{color:#1d4ed8;overflow-wrap:anywhere}.msg{margin-top:12px;font-size:14px;color:#b91c1c}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}@media(max-width:600px){.wrap{margin:12px auto;padding:12px}.panel{padding:18px}.item{align-items:flex-start;flex-direction:column}.item button{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<section id="loginPanel" class="panel">
+<h1>BooterSpace Admin</h1><p class="muted">Sign in with your authorized admin account to manage Government Exam buttons.</p>
+<label for="email">Admin Email</label><input id="email" type="email" autocomplete="username" placeholder="Admin email">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password">
+<button id="loginBtn" class="primary" style="width:100%;margin-top:18px">Sign In</button><p id="loginMsg" class="msg"></p>
+</section>
+<section id="managerPanel" class="panel hidden">
+<div class="top"><div><h1>Manage Exam Buttons</h1><p class="muted">Add an exam button name and its page URL. It will appear automatically on govt.html.</p></div><button id="logoutBtn" class="danger">Logout</button></div>
+<form id="examForm">
+<label for="examName">Button Name</label><input id="examName" maxlength="60" required placeholder="e.g. Bihar SSC Test">
+<label for="examUrl">Exam Page Link</label><input id="examUrl" type="url" required placeholder="https://aizzdemon.github.io/booterspace/your-exam.html">
+<button class="primary" type="submit" style="margin-top:18px">＋ Add Exam Button</button>
+</form><p id="formMsg" class="msg"></p>
+<hr style="border:0;border-top:1px solid #e2e8f0;margin:24px 0">
+<h2 style="font-size:18px">Saved Exam Buttons</h2><div id="examList"><p class="muted">Loading…</p></div>
+<a href="govt.html" class="btn primary" style="margin-top:20px">View Govt.html ↗</a>
+</section>
+</div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import {getFirestore,collection,addDoc,deleteDoc,doc,onSnapshot,serverTimestamp,query,orderBy} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+function getEnvVar(...keys){const runtimeEnv=window.__ENV__||{};const processEnv=typeof process!=="undefined"&&process.env?process.env:{};for(const key of keys){if(runtimeEnv[key])return runtimeEnv[key];if(processEnv[key])return processEnv[key]}return ""}
+const firebaseConfig={
+apiKey:getEnvVar("VITE_FIREBASE_API_KEY","NEXT_PUBLIC_FIREBASE_API_KEY","REACT_APP_FIREBASE_API_KEY"),
+authDomain:getEnvVar("VITE_FIREBASE_AUTH_DOMAIN","NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN","REACT_APP_FIREBASE_AUTH_DOMAIN"),
+databaseURL:getEnvVar("VITE_FIREBASE_DATABASE_URL","NEXT_PUBLIC_FIREBASE_DATABASE_URL","REACT_APP_FIREBASE_DATABASE_URL"),
+projectId:getEnvVar("VITE_FIREBASE_PROJECT_ID","NEXT_PUBLIC_FIREBASE_PROJECT_ID","REACT_APP_FIREBASE_PROJECT_ID"),
+storageBucket:getEnvVar("VITE_FIREBASE_STORAGE_BUCKET","NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET","REACT_APP_FIREBASE_STORAGE_BUCKET"),
+messagingSenderId:getEnvVar("VITE_FIREBASE_MESSAGING_SENDER_ID","NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID","REACT_APP_FIREBASE_MESSAGING_SENDER_ID"),
+appId:getEnvVar("VITE_FIREBASE_APP_ID","NEXT_PUBLIC_FIREBASE_APP_ID","REACT_APP_FIREBASE_APP_ID"),
+measurementId:getEnvVar("VITE_FIREBASE_MEASUREMENT_ID","NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID","REACT_APP_FIREBASE_MEASUREMENT_ID")};
+const ADMIN_UID="nkXAUBb7ffZQ5CtyShWl6YcQ39t2";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let stopList=null;
+$("loginBtn").onclick=async()=>{ $("loginMsg").textContent="Signing in…";try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(e){$("loginMsg").textContent=e.message}};
+$("logoutBtn").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,user=>{
+const allowed=!!user&&user.uid===ADMIN_UID;
+$("loginPanel").classList.toggle("hidden",allowed);$("managerPanel").classList.toggle("hidden",!allowed);
+if(user&&!allowed){$("loginMsg").textContent="This account is not authorized as admin.";signOut(auth);return}
+if(allowed)watchLinks();else if(stopList){stopList();stopList=null}
+});
+function watchLinks(){
+if(stopList)stopList();
+stopList=onSnapshot(query(collection(db,"examLinks"),orderBy("createdAt","asc")),snap=>{
+const host=$("examList");host.innerHTML="";
+if(!snap.size){host.innerHTML='<p class="muted">No extra exam buttons added yet. Bihar LET Test is already available on govt.html.</p>';return}
+snap.forEach(item=>{
+const d=item.data(),row=document.createElement("div");row.className="item";
+const info=document.createElement("div"),name=document.createElement("strong"),link=document.createElement("a");
+name.textContent=d.name||"Untitled exam";link.href=d.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=d.url;info.append(name,document.createElement("br"),link);
+const del=document.createElement("button");del.className="danger";del.textContent="Delete";del.onclick=async()=>{if(confirm('Delete "'+(d.name||"this exam")+'" button?')){try{await deleteDoc(doc(db,"examLinks",item.id))}catch(e){alert("Delete failed: "+e.message)}}};
+row.append(info,del);host.append(row)
+})
+},err=>$("examList").textContent="Could not load saved buttons: "+err.message)
+}
+$("examForm").addEventListener("submit",async e=>{
+e.preventDefault();const name=$("examName").value.trim(),raw=$("examUrl").value.trim();let url;
+try{url=new URL(raw);if(!["https:","http:"].includes(url.protocol))throw new Error("Only http/https links are allowed")}catch(_){$("formMsg").textContent="Please enter a valid page URL (http:// or https://).";return}
+$("formMsg").textContent="Saving…";
+try{await addDoc(collection(db,"examLinks"),{name,url:url.href,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});$("examForm").reset();$("formMsg").style.color="#047857";$("formMsg").textContent="Exam button saved. It will appear on govt.html."; }
+catch(err){$("formMsg").style.color="#b91c1c";$("formMsg").textContent="Save failed: "+err.message+" (check Firestore rules)."}
+});
+</script>
+</body></html>
