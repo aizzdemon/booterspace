@@ -197,6 +197,13 @@ service cloud.firestore {
         || (isSignedIn() && request.auth.uid == resource.data.userId);
     }
 
+    /* ================= GOVERNMENT EXAM PAGE LINKS ================= */
+    // Visitors can see exam buttons; only the admin can manage them.
+    match /examLinks/{examLinkId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
     /* ================= GOVERNMENT JOBS ================= */
 
     match /govtJobs/{jobId} {
