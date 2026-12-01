@@ -639,6 +639,7 @@
     <aside class="test-sidebar" aria-label="Practice test pages">
       <h2 class="test-sidebar-title">Practice Tests</h2>
       <a class="test-page-link" href="tests.html" aria-label="Open Bihar LET test">✨ Bihar LET Test ↗</a>
+      <div id="dynamicExamLinks" aria-live="polite"></div>
     </aside>
 
     <div class="jobs-column">
@@ -954,6 +955,35 @@ const firebaseConfig = {
     }
 
     subscribeToGovtJobs();
+
+    // Additional exam buttons are managed from exam-links-admin.html and stored in Firestore.
+    const dynamicExamLinks = document.getElementById("dynamicExamLinks");
+    onSnapshot(
+      query(collection(db, "examLinks"), orderBy("createdAt", "asc")),
+      (snapshot) => {
+        dynamicExamLinks.innerHTML = "";
+        snapshot.forEach((examDoc) => {
+          const exam = examDoc.data();
+          if (!exam.name || !exam.url) return;
+          let safeUrl;
+          try {
+            safeUrl = new URL(exam.url, window.location.href);
+            if (!["http:", "https:"].includes(safeUrl.protocol)) return;
+          } catch (_) { return; }
+          const link = document.createElement("a");
+          link.className = "test-page-link";
+          link.href = safeUrl.href;
+          link.textContent = "✨ " + exam.name + " ↗";
+          link.setAttribute("aria-label", "Open " + exam.name);
+          link.style.marginTop = "10px";
+          dynamicExamLinks.appendChild(link);
+        });
+      },
+      (error) => {
+        console.error("Unable to load exam links:", error);
+        dynamicExamLinks.innerHTML = '<p style="font-size:12px;color:#b91c1c;margin-top:10px">Exam buttons could not be loaded.</p>';
+      }
+    );
   </script>
   <script type="module" src="public/js/analytics.js"></script>
   <script type="module" src="public/js/browser-notifications.js"></script>
