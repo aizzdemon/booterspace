@@ -104,7 +104,7 @@
     }
 
     .hero-inner {
-      max-width: 1200px;
+      max-width: 900px;
       margin: 0 auto;
       position: relative;
       z-index: 1;
@@ -162,7 +162,7 @@
 
     /* ── Search Bar ── */
     .search-section {
-      max-width: 1200px;
+      max-width: 900px;
       margin: 0 auto;
       padding: 0 24px;
       position: relative;
@@ -243,7 +243,7 @@
 
     /* ── Main Content ── */
     .main-content {
-      max-width: 1200px;
+      max-width: 900px;
       margin: 0 auto;
       padding: 28px 24px 60px;
     }
@@ -541,31 +541,6 @@
       .let-practice-promo, .let-practice-promo .let-promo-free { animation: none; }
     }
 
-
-    /* Responsive jobs + mock-test two-column layout */
-    .govt-layout { display:grid; grid-template-columns:minmax(0, 1.7fr) minmax(280px, .9fr); gap:24px; align-items:start; }
-    .jobs-column, .tests-sidebar { min-width:0; }
-    .tests-sidebar { position:sticky; top:18px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:20px; box-shadow:var(--shadow-sm); }
-    .tests-sidebar-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; }
-    .tests-sidebar-title { font-size:15px; font-weight:800; color:var(--navy); }
-    .tests-sidebar-subtitle { color:var(--text-muted); font-size:11px; margin-top:4px; }
-    .tests-refresh { border:1px solid var(--border); background:var(--surface-3); border-radius:9px; padding:8px 10px; font:700 11px 'Sora',sans-serif; cursor:pointer; color:var(--navy); }
-    .tests-refresh:hover { background:var(--navy); color:#fff; }
-    #govtTestsList { display:flex; flex-direction:column; gap:10px; }
-    .govt-test-card { border:1px solid var(--border); border-radius:12px; padding:14px; background:var(--surface-2); transition:transform .18s,border-color .18s,box-shadow .18s; }
-    .govt-test-card:hover { transform:translateY(-2px); border-color:var(--navy-light); box-shadow:var(--shadow-md); }
-    .govt-test-no { color:var(--navy-light); font:700 10px 'JetBrains Mono',monospace; letter-spacing:.06em; }
-    .govt-test-name { font-size:13px; line-height:1.45; font-weight:800; margin:7px 0; color:var(--text-primary); }
-    .govt-test-count { color:var(--text-secondary); font-size:11px; margin-bottom:12px; }
-    .govt-test-link { display:flex; justify-content:center; align-items:center; gap:7px; width:100%; padding:9px 12px; border-radius:9px; background:var(--navy); color:#fff; font-size:11px; font-weight:800; text-decoration:none; transition:background .2s; }
-    .govt-test-link:hover { background:var(--navy-light); }
-    .tests-sidebar-status { padding:16px 12px; border-radius:10px; background:var(--surface-2); color:var(--text-secondary); font-size:12px; line-height:1.6; text-align:center; }
-    .tests-sidebar-footer { border-top:1px solid var(--border); margin-top:14px; padding-top:14px; }
-    .tests-all-link { display:block; text-align:center; color:var(--navy-light); font-size:12px; font-weight:800; text-decoration:none; }
-    .tests-all-link:hover { text-decoration:underline; }
-    @media (max-width:850px) { .govt-layout { grid-template-columns:1fr; } .tests-sidebar { position:static; } }
-    @media (max-width:600px) { .main-content { padding-left:16px; padding-right:16px; } }
-
     /* ── Responsive ── */
     @media (max-width: 600px) {
       .search-card { padding: 16px; }
@@ -657,8 +632,6 @@
 
   <!-- Jobs List -->
   <main class="main-content">
-    <div class="govt-layout">
-    <section class="jobs-column" aria-label="Government job listings">
     <div class="section-header">
       <span class="section-title">Recruitment Listings</span>
       <span class="jobs-count" id="jobsCount">—</span>
@@ -695,54 +668,36 @@
         </div>
       </div>
     </div>
-    </section>
-    <aside class="tests-sidebar" aria-label="Bihar LET mock tests">
-      <div class="tests-sidebar-head"><div><div class="tests-sidebar-title">Bihar LET Mock Tests</div><div class="tests-sidebar-subtitle">Practice alongside job updates</div></div><button type="button" class="tests-refresh" id="refreshGovtTests" aria-label="Refresh mock test list">Refresh</button></div>
-      <div id="govtTestsList" aria-live="polite"><div class="tests-sidebar-status">Loading available tests…</div></div>
-      <div class="tests-sidebar-footer"><a class="tests-all-link" href="tests.html">View all tests &amp; access options →</a></div>
-    </aside>
-    </div>
   </main>
 
   <script type="module">
-    import { getFirebaseServices, loadFirebaseModule } from "./public/js/firebase-singleton.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getFirestore, collection, query, orderBy, where, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    const firebaseServices = await getFirebaseServices();
-    const firestore = await loadFirebaseModule("firebase-firestore.js");
-    const db = firebaseServices.db;
+    function getEnvVar(...keys) {
+  const runtimeEnv = (typeof window !== "undefined" && window.__ENV__) || (typeof self !== "undefined" && self.__ENV__) || {};
+  const processEnv = typeof process !== "undefined" && process.env ? process.env : {};
 
-    const APP_ID = "bihar-let-2026-app";
-    const govtTestsList = document.getElementById("govtTestsList");
-    const refreshGovtTests = document.getElementById("refreshGovtTests");
-    function renderGovtTests(tests) {
-      if (!tests.length) { govtTestsList.innerHTML = '<div class="tests-sidebar-status">No published mock tests are available right now.</div>'; return; }
-      govtTestsList.innerHTML = tests.map((test, i) => {
-        const testNo = escapeHtml(test.testNo || (i + 1));
-        const name = escapeHtml(test.testName || "Bihar LET Mock Test");
-        const count = Number(test.questionCount || 0);
-        return '<article class="govt-test-card"><div class="govt-test-no">TEST NO. ' + testNo + '</div><h3 class="govt-test-name">' + name + '</h3><div class="govt-test-count">' + count + ' question' + (count === 1 ? '' : 's') + '</div><a class="govt-test-link" href="tests.html">View &amp; Start Test ' + arrowIcon + '</a></article>';
-      }).join("");
-    }
-    async function loadGovtTests() {
-      govtTestsList.innerHTML = '<div class="tests-sidebar-status">Refreshing test list…</div>';
-      refreshGovtTests.disabled = true;
-      refreshGovtTests.textContent = "Loading";
-      try {
-        const testsRef = firestore.collection(db, "artifacts", APP_ID, "public", "data", "tests");
-        const snap = await firestore.getDocs(testsRef);
-        const tests = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }))
-          .filter(test => test.status !== "draft")
-          .sort((a,b) => String(a.testNo || "").localeCompare(String(b.testNo || ""), undefined, { numeric:true }));
-        renderGovtTests(tests);
-      } catch (error) {
-        govtTestsList.innerHTML = '<div class="tests-sidebar-status">Could not load tests. Please refresh or <a href="tests.html">open the test page</a>.</div>';
-      } finally {
-        refreshGovtTests.disabled = false;
-        refreshGovtTests.textContent = "Refresh";
-      }
-    }
-    refreshGovtTests.addEventListener("click", loadGovtTests);
+  for (const key of keys) {
+    if (runtimeEnv[key]) return runtimeEnv[key];
+    if (processEnv[key]) return processEnv[key];
+  }
 
+  return "";
+}
+
+const firebaseConfig = {
+      apiKey: getEnvVar("VITE_FIREBASE_API_KEY", "NEXT_PUBLIC_FIREBASE_API_KEY", "REACT_APP_FIREBASE_API_KEY"),
+      authDomain: getEnvVar("VITE_FIREBASE_AUTH_DOMAIN", "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN", "REACT_APP_FIREBASE_AUTH_DOMAIN"),
+      databaseURL: getEnvVar("VITE_FIREBASE_DATABASE_URL", "NEXT_PUBLIC_FIREBASE_DATABASE_URL", "REACT_APP_FIREBASE_DATABASE_URL"),
+      projectId: getEnvVar("VITE_FIREBASE_PROJECT_ID", "NEXT_PUBLIC_FIREBASE_PROJECT_ID", "REACT_APP_FIREBASE_PROJECT_ID"),
+      storageBucket: getEnvVar("VITE_FIREBASE_STORAGE_BUCKET", "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET", "REACT_APP_FIREBASE_STORAGE_BUCKET"),
+      messagingSenderId: getEnvVar("VITE_FIREBASE_MESSAGING_SENDER_ID", "NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID", "REACT_APP_FIREBASE_MESSAGING_SENDER_ID"),
+      appId: getEnvVar("VITE_FIREBASE_APP_ID", "NEXT_PUBLIC_FIREBASE_APP_ID", "REACT_APP_FIREBASE_APP_ID"),
+      measurementId: getEnvVar("VITE_FIREBASE_MEASUREMENT_ID", "NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID", "REACT_APP_FIREBASE_MEASUREMENT_ID")
+    };
+
+    const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const govtJobsList = document.getElementById("govtJobsList");
     const stateFilter = document.getElementById("stateFilter");
@@ -879,7 +834,7 @@
         </div>`;
 
       try {
-        const snap = await firestore.getDocs(firestore.query(firestore.collection(db, "govtJobs"), firestore.where("state", "==", selectedState)));
+        const snap = await getDocs(query(collection(db, "govtJobs"), where("state", "==", selectedState)));
         const filtered = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         if (!filtered.length) {
           updateCount(0);
@@ -903,13 +858,13 @@
 
     async function subscribeToGovtJobs() {
       const queries = [
-        firestore.query(firestore.collection(db, "govtJobs"), firestore.orderBy("createdAt", "desc")),
-        firestore.query(firestore.collection(db, "govtJobs"), firestore.orderBy("timestamp", "desc"))
+        query(collection(db, "govtJobs"), orderBy("createdAt", "desc")),
+        query(collection(db, "govtJobs"), orderBy("timestamp", "desc"))
       ];
 
       for (const govtJobsQuery of queries) {
         const connected = await new Promise((resolve) => {
-          const unsubscribe = firestore.onSnapshot(
+          const unsubscribe = onSnapshot(
             govtJobsQuery,
             (snapshot) => {
               allJobs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -933,7 +888,6 @@
     }
 
     subscribeToGovtJobs();
-    loadGovtTests();
   </script>
   <script type="module" src="public/js/analytics.js"></script>
   <script type="module" src="public/js/browser-notifications.js"></script>
