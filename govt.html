@@ -657,6 +657,8 @@
 
   <!-- Jobs List -->
   <main class="main-content">
+    <div class="govt-layout">
+    <section class="jobs-column" aria-label="Government job listings">
     <div class="section-header">
       <span class="section-title">Recruitment Listings</span>
       <span class="jobs-count" id="jobsCount">—</span>
@@ -692,6 +694,13 @@
           <div class="skeleton" style="height:44px;width:110px;border-radius:8px"></div>
         </div>
       </div>
+    </div>
+    </section>
+    <aside class="tests-sidebar" aria-label="Bihar LET mock tests">
+      <div class="tests-sidebar-head"><div><div class="tests-sidebar-title">Bihar LET Mock Tests</div><div class="tests-sidebar-subtitle">Practice alongside job updates</div></div><button type="button" class="tests-refresh" id="refreshGovtTests" aria-label="Refresh mock test list">Refresh</button></div>
+      <div id="govtTestsList" aria-live="polite"><div class="tests-sidebar-status">Loading available tests…</div></div>
+      <div class="tests-sidebar-footer"><a class="tests-all-link" href="tests.html">View all tests &amp; access options →</a></div>
+    </aside>
     </div>
   </main>
 
