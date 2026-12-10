@@ -81,7 +81,8 @@ body{font-family:Inter,sans-serif;background:#f3f4f6}
 <script type="module">
 import {getFirebaseServices,loadFirebaseModule,waitForInitialAuthUser} from "./public/js/firebase-singleton.js";
 const $=id=>document.getElementById(id),APP="bihar-let-2026-app",COL="bpsc2cce_questions";
-const ADMIN_UID="nkXAUBb7ffZQ5CtyShWl6YcQ39t2";\nlet db,fs,authApi,auth;
+const ADMIN_UID="nkXAUBb7ffZQ5CtyShWl6YcQ39t2";
+let db,fs,authApi,auth;
 $("options").innerHTML=["A","B","C","D"].map(k=>'<div class="rounded-xl border border-slate-200 p-3"><div class="flex items-center gap-2 mb-2"><span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-800 font-extrabold text-xs flex items-center justify-center">'+k+'</span><span class="text-xs font-bold text-slate-700">Option '+k+'</span></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><input id="o'+k+'e" required placeholder="English option '+k+'" class="w-full border border-slate-300 rounded-lg p-2 text-sm"><input id="o'+k+'h" required placeholder="हिंदी विकल्प '+k+'" class="w-full border border-slate-300 rounded-lg p-2 text-sm"></div></div>').join("");
 function message(msg,error=false){const el=$("status");el.textContent=msg;el.className="rounded-xl p-4 text-sm border "+(error?"bg-rose-50 border-rose-200 text-rose-700":"bg-emerald-50 border-emerald-200 text-emerald-700");el.classList.remove("hidden")}
 async function connect(){if(db&&fs&&auth)return;const s=await getFirebaseServices();db=s.db;auth=s.auth;fs=await loadFirebaseModule("firebase-firestore.js");authApi=await loadFirebaseModule("firebase-auth.js")}
