@@ -1,11 +1,102 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BPSC CCE PT Question Feeder</title><script src="https://cdn.tailwindcss.com"></script></head><body class="bg-slate-100 min-h-screen"><header class="bg-slate-900 text-white p-4"><div class="max-w-6xl mx-auto flex justify-between"><b>BPSC CCE — PT Question Feeder</b><a href="admin.html">Admin Dashboard</a></div></header><main class="max-w-6xl mx-auto p-4"><section id="login" class="bg-white p-6 rounded-xl max-w-md"><h1 class="font-bold text-xl mb-3">Admin Login</h1><form id="loginForm" class="space-y-3"><input id="email" type="email" required placeholder="Admin email" class="w-full border p-3 rounded"><input id="password" type="password" required placeholder="Password" class="w-full border p-3 rounded"><button class="w-full bg-blue-600 text-white p-3 rounded font-bold">Sign in</button></form><p id="loginStatus" class="text-sm mt-3"></p></section><section id="panel" class="hidden grid lg:grid-cols-2 gap-4"><div class="bg-white p-5 rounded-xl"><h2 class="font-bold text-xl mb-3">Single Question Entry</h2><form id="form" class="space-y-3"><input id="subject" required placeholder="Subject" class="w-full border p-2 rounded"><input id="topic" placeholder="Topic" class="w-full border p-2 rounded"><textarea id="questionEn" required placeholder="Question (English)" class="w-full border p-2 rounded"></textarea><textarea id="questionHi" required placeholder="प्रश्न (हिंदी)" class="w-full border p-2 rounded"></textarea><div id="options" class="space-y-2"></div><select id="correct" required class="w-full border p-2 rounded"><option value="">Correct Answer</option><option>A</option><option>B</option><option>C</option><option>D</option></select><textarea id="solutionEn" placeholder="Explanation (English)" class="w-full border p-2 rounded"></textarea><textarea id="solutionHi" placeholder="व्याख्या (हिंदी)" class="w-full border p-2 rounded"></textarea><button class="bg-emerald-600 text-white p-3 rounded font-bold">Save Question</button></form></div><div class="bg-white p-5 rounded-xl"><h2 class="font-bold text-xl">Bulk Import (JSON)</h2><p class="text-sm text-slate-500">Paste a JSON array with the same question fields as the single-entry form.</p><textarea id="bulk" rows="20" class="w-full border p-3 rounded mt-3 font-mono text-xs" placeholder='[{"subject":"History","topic":"Ancient India","questionEn":"Question?","questionHi":"प्रश्न?","options":{"A":{"en":"A","hi":"क"},"B":{"en":"B","hi":"ख"},"C":{"en":"C","hi":"ग"},"D":{"en":"D","hi":"घ"}},"correct":"B"}]'></textarea><button id="bulkSave" class="mt-3 bg-blue-600 text-white p-3 rounded font-bold">Import JSON Questions</button><p id="status" class="text-sm mt-3"></p></div></section></main><script type="module">
-import {getFirebaseServices,loadFirebaseModule,waitForInitialAuthUser} from "./public/js/firebase-singleton.js";const $=x=>document.getElementById(x),APP="bihar-let-2026-app",COL="bpsc2cce_questions";let db,fs;
-$("options").innerHTML=["A","B","C","D"].map(k=>'<div class="border p-2 rounded"><b>'+k+'</b><div class="grid sm:grid-cols-2 gap-2 mt-1"><input id="o'+k+'e" required placeholder="English" class="border p-2 rounded"><input id="o'+k+'h" required placeholder="हिंदी" class="border p-2 rounded"></div></div>').join("");
-async function connect(){const s=await getFirebaseServices();db=s.db;fs=await loadFirebaseModule("firebase-firestore.js")}
-async function show(){const u=await waitForInitialAuthUser();if(u){$("login").classList.add("hidden");$("panel").classList.remove("hidden");$("panel").classList.add("grid")}}
-$("loginForm").onsubmit=async e=>{e.preventDefault();try{await connect();const s=await getFirebaseServices(),a=await loadFirebaseModule("firebase-auth.js");await a.signInWithEmailAndPassword(s.auth,$("email").value,$("password").value);await show()}catch(x){$("loginStatus").textContent=x.message}};
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BPSC CCE — Admin Question Feeder | BooterSpace</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif']},colors:{brand:{600:'#4f46e5',700:'#4338ca',900:'#312e81'}}}}};
+</script>
+<style>
+body{font-family:Inter,sans-serif;background:#f3f4f6}
+.custom-scrollbar::-webkit-scrollbar{width:6px}.custom-scrollbar::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:5px}
+</style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+<header class="bg-indigo-950 text-white shadow-md sticky top-0 z-40">
+ <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+  <div class="flex items-center gap-3"><div class="text-lg font-extrabold">BPSC CCE</div><div class="hidden sm:block h-6 w-px bg-white/20"></div><div class="hidden sm:block text-xs text-indigo-200">PT Admin Question Feeder</div></div>
+  <div class="flex items-center gap-3"><span class="text-xs text-indigo-200 hidden sm:inline">BooterSpace</span><a href="admin.html" class="text-xs font-semibold px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20"><i class="fa-solid fa-arrow-left mr-1"></i> Admin Dashboard</a><button id="logoutBtn" class="hidden text-xs font-bold px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20"><i class="fa-solid fa-right-from-bracket mr-1"></i> Logout</button></div>
+ </div>
+</header>
+
+<section id="login" class="flex-grow max-w-md mx-auto w-full p-5 flex items-center justify-center">
+ <div class="w-full bg-white rounded-2xl shadow-md border border-slate-200 p-6">
+  <div class="text-center mb-5"><div class="mx-auto w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center mb-3"><i class="fa-solid fa-shield-halved text-2xl"></i></div><h1 class="text-xl font-extrabold text-slate-900">Admin Login</h1><p class="text-xs text-slate-500 mt-1">Sign in to manage BPSC CCE Preliminary questions.</p></div>
+  <form id="loginForm" class="space-y-3">
+   <div><label class="block text-xs font-bold text-slate-700 mb-1">Admin Email</label><input id="email" type="email" autocomplete="username" required placeholder="Enter admin email" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"></div>
+   <div><label class="block text-xs font-bold text-slate-700 mb-1">Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="Enter password" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"></div>
+   <button id="loginBtn" class="w-full px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow"> <i class="fa-solid fa-right-to-bracket mr-1"></i> Sign in as Admin</button>
+  </form>
+  <p id="loginStatus" class="text-xs text-center text-slate-500 mt-4">Connecting to Firebase...</p>
+ </div>
+</section>
+
+<main id="panel" class="hidden flex-grow max-w-7xl mx-auto w-full p-4 sm:p-6">
+ <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <section class="lg:col-span-7 bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+   <div class="bg-indigo-900 px-6 py-4 text-white flex items-center justify-between gap-3"><div><h2 class="text-lg font-bold">Question Bank Entry</h2><p class="text-xs text-indigo-200">Add one question or import multiple questions</p></div><span id="dbBadge" class="text-xs px-2.5 py-1 rounded-full bg-white/10 border border-white/20"><i class="fa-solid fa-database mr-1"></i> Firebase</span></div>
+   <div class="px-5 pt-5"><div class="rounded-xl border border-indigo-100 bg-indigo-50 p-4"><div class="flex items-center gap-2 text-sm font-extrabold text-slate-900 mb-2"><i class="fa-solid fa-clipboard-check text-indigo-600"></i> BPSC CCE — Preliminary Test Pattern</div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center"><div class="bg-white rounded-lg p-2"><div class="text-lg font-extrabold">150</div><div class="text-[10px] text-slate-500">Questions / Marks</div></div><div class="bg-white rounded-lg p-2"><div class="text-lg font-extrabold">120 min</div><div class="text-[10px] text-slate-500">Duration</div></div><div class="bg-white rounded-lg p-2"><div class="text-lg font-extrabold text-emerald-600">+1</div><div class="text-[10px] text-slate-500">Correct</div></div><div class="bg-white rounded-lg p-2"><div class="text-lg font-extrabold text-rose-600">−⅓</div><div class="text-[10px] text-slate-500">Incorrect</div></div></div><p class="text-[11px] text-slate-600 mt-3"><b>Options:</b> A, B, C, D + E (Not Attempted). E par 0 marks; no negative marking.</p></div></div>
+   <div class="flex border-b border-slate-200 bg-slate-100 p-1 mx-5 mt-5 rounded-lg">
+    <button type="button" id="singleTab" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white text-indigo-900 shadow"><i class="fa-solid fa-pen-to-square mr-1"></i> Single Entry</button>
+    <button type="button" id="bulkTab" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-600"><i class="fa-solid fa-file-import mr-1"></i> Bulk Import (JSON)</button>
+   </div>
+   <form id="questionForm" class="p-5 sm:p-6 space-y-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+     <div><label class="block text-xs font-bold mb-1">Subject <span class="text-rose-500">*</span></label><input id="subject" required placeholder="e.g. History, Polity, Geography" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm"></div>
+     <div><label class="block text-xs font-bold mb-1">Topic</label><input id="topic" placeholder="e.g. Modern Indian History" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm"></div>
+    </div>
+    <div><label class="block text-xs font-bold mb-1">Question (English) <span class="text-rose-500">*</span></label><textarea id="questionEn" rows="2" required placeholder="Enter question in English" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm"></textarea></div>
+    <div><label class="block text-xs font-bold mb-1">प्रश्न (हिंदी) <span class="text-rose-500">*</span></label><textarea id="questionHi" rows="2" required placeholder="प्रश्न हिंदी में लिखें" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm"></textarea></div>
+    <div><div class="flex items-center justify-between mb-2"><label class="text-xs font-bold">Answer Options <span class="text-rose-500">*</span></label><span class="text-[10px] text-slate-500">A–D only (E is automatic in exam)</span></div><div id="options" class="space-y-2"></div></div>
+    <div><label class="block text-xs font-bold mb-1">Correct Answer <span class="text-rose-500">*</span></label><select id="correct" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm"><option value="">Select correct option</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><div><label class="block text-xs font-bold mb-1">Explanation (English)</label><textarea id="solutionEn" rows="2" placeholder="Optional explanation" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm"></textarea></div><div><label class="block text-xs font-bold mb-1">व्याख्या (हिंदी)</label><textarea id="solutionHi" rows="2" placeholder="वैकल्पिक व्याख्या" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm"></textarea></div></div>
+    <button id="saveBtn" class="w-full sm:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold"><i class="fa-solid fa-cloud-arrow-up mr-1"></i> Save Question</button>
+   </form>
+   <section id="bulkSection" class="hidden p-5 sm:p-6 space-y-3"><div class="text-xs text-slate-600">Paste a JSON array. Each question must contain bilingual question text, A–D bilingual options, and correct answer A/B/C/D. E is added automatically by the exam.</div><textarea id="bulk" rows="15" class="w-full border border-slate-300 rounded-lg p-3 font-mono text-xs bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder='[{"subject":"History","topic":"Ancient India","questionEn":"Question?","questionHi":"प्रश्न?","options":{"A":{"en":"Option A","hi":"विकल्प A"},"B":{"en":"Option B","hi":"विकल्प B"},"C":{"en":"Option C","hi":"विकल्प C"},"D":{"en":"Option D","hi":"विकल्प D"}},"correct":"B","solutionEn":"","solutionHi":""}]'></textarea><button id="bulkSave" type="button" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-bold"><i class="fa-solid fa-file-import mr-1"></i> Validate & Import Questions</button></section>
+  </section>
+  <aside class="lg:col-span-5 space-y-4">
+   <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5"><h3 class="font-extrabold text-slate-900 mb-3"><i class="fa-solid fa-circle-info text-indigo-600 mr-2"></i>Question Format Guide</h3><div class="space-y-3 text-sm"><div><b>Required fields</b><p class="text-xs text-slate-500 mt-1">Subject, English & Hindi question, four bilingual options, and correct answer.</p></div><div class="border-t pt-3"><b>Exam option E</b><p class="text-xs text-slate-500 mt-1">E means Not Attempted / उत्तर नहीं देना. Do not enter E in the feeder; the test interface provides it automatically.</p></div><div class="border-t pt-3"><b>Marking scheme</b><ul class="text-xs text-slate-600 mt-1 space-y-1"><li class="text-emerald-700">✓ Correct answer: +1 mark</li><li class="text-rose-700">✕ Wrong answer: −1/3 mark</li><li>— Not Attempted (E): 0 mark</li></ul></div></div></div>
+   <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5"><h3 class="font-extrabold text-slate-900 mb-2">Import format example</h3><p class="text-xs text-slate-500 mb-3">Bulk import uses the same fields as Single Entry.</p><pre class="text-[10px] leading-relaxed whitespace-pre-wrap break-words bg-slate-900 text-emerald-300 p-3 rounded-lg overflow-x-auto">{
+ "subject": "Polity",
+ "topic": "Constitution",
+ "questionEn": "Question text?",
+ "questionHi": "प्रश्न?",
+ "options": {
+  "A": {"en":"Text","hi":"पाठ"},
+  "B": {"en":"Text","hi":"पाठ"},
+  "C": {"en":"Text","hi":"पाठ"},
+  "D": {"en":"Text","hi":"पाठ"}
+ },
+ "correct": "B"
+}</pre></div>
+   <div id="status" class="hidden rounded-xl p-4 text-sm border"></div>
+  </aside>
+ </div>
+</main>
+
+<script type="module">
+import {getFirebaseServices,loadFirebaseModule,waitForInitialAuthUser} from "./public/js/firebase-singleton.js";
+const $=id=>document.getElementById(id),APP="bihar-let-2026-app",COL="bpsc2cce_questions";
+let db,fs,authApi,auth;
+$("options").innerHTML=["A","B","C","D"].map(k=>'<div class="rounded-xl border border-slate-200 p-3"><div class="flex items-center gap-2 mb-2"><span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-800 font-extrabold text-xs flex items-center justify-center">'+k+'</span><span class="text-xs font-bold text-slate-700">Option '+k+'</span></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><input id="o'+k+'e" required placeholder="English option '+k+'" class="w-full border border-slate-300 rounded-lg p-2 text-sm"><input id="o'+k+'h" required placeholder="हिंदी विकल्प '+k+'" class="w-full border border-slate-300 rounded-lg p-2 text-sm"></div></div>').join("");
+function message(msg,error=false){const el=$("status");el.textContent=msg;el.className="rounded-xl p-4 text-sm border "+(error?"bg-rose-50 border-rose-200 text-rose-700":"bg-emerald-50 border-emerald-200 text-emerald-700");el.classList.remove("hidden")}
+async function connect(){if(db&&fs&&auth)return;const s=await getFirebaseServices();db=s.db;auth=s.auth;fs=await loadFirebaseModule("firebase-firestore.js");authApi=await loadFirebaseModule("firebase-auth.js")}
+function setSignedIn(user){$("login").classList.toggle("hidden",!!user);$("panel").classList.toggle("hidden",!user);$("logoutBtn").classList.toggle("hidden",!user)}
+async function checkAuth(){await connect();const user=await waitForInitialAuthUser();setSignedIn(user);if(user)$("loginStatus").textContent="Signed in: "+(user.email||"Admin");else $("loginStatus").textContent="Please sign in with the authorized admin account."}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginBtn").disabled=true;try{await connect();await authApi.signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);setSignedIn(auth.currentUser);$("loginStatus").textContent="Signed in."}catch(err){$("loginStatus").textContent=err.message}finally{$("loginBtn").disabled=false}});
+$("logoutBtn").addEventListener("click",async()=>{try{await authApi.signOut(auth);setSignedIn(null)}catch(e){message(e.message,true)}});
+$("singleTab").onclick=()=>{$("questionForm").classList.remove("hidden");$("bulkSection").classList.add("hidden");$("singleTab").className="flex-1 py-2 text-xs font-bold rounded-lg bg-white text-indigo-900 shadow";$("bulkTab").className="flex-1 py-2 text-xs font-bold rounded-lg text-slate-600"};
+$("bulkTab").onclick=()=>{$("questionForm").classList.add("hidden");$("bulkSection").classList.remove("hidden");$("bulkTab").className="flex-1 py-2 text-xs font-bold rounded-lg bg-white text-indigo-900 shadow";$("singleTab").className="flex-1 py-2 text-xs font-bold rounded-lg text-slate-600"};
+function readSingle(){const options={};["A","B","C","D"].forEach(k=>options[k]={en:$("o"+k+"e").value.trim(),hi:$("o"+k+"h").value.trim()});return{subject:$("subject").value.trim(),topic:$("topic").value.trim(),questionEn:$("questionEn").value.trim(),questionHi:$("questionHi").value.trim(),options,correct:$("correct").value,solutionEn:$("solutionEn").value.trim(),solutionHi:$("solutionHi").value.trim()}}
+function valid(q){if(!q||!q.subject||!q.questionEn||!q.questionHi||!q.options||!["A","B","C","D"].includes(q.correct))return false;return["A","B","C","D"].every(k=>q.options[k]&&String(q.options[k].en||"").trim()&&String(q.options[k].hi||"").trim())}
 async function save(q){await fs.addDoc(fs.collection(db,"artifacts",APP,"public","data",COL),{...q,exam:"BPSC CCE PT",createdAt:Date.now()})}
-$("form").onsubmit=async e=>{e.preventDefault();try{await connect();let options={};["A","B","C","D"].forEach(k=>options[k]={en:$("o"+k+"e").value,hi:$("o"+k+"h").value});await save({subject:$("subject").value,topic:$("topic").value,questionEn:$("questionEn").value,questionHi:$("questionHi").value,options,correct:$("correct").value,solutionEn:$("solutionEn").value,solutionHi:$("solutionHi").value});$("status").textContent="Question saved successfully."}catch(x){$("status").textContent=x.message}};
-$("bulkSave").onclick=async()=>{try{await connect();let a=JSON.parse($("bulk").value);if(!Array.isArray(a))throw Error("Provide a JSON array");for(const q of a){if(!q.questionEn||!q.questionHi||!q.options||!["A","B","C","D"].includes(q.correct))throw Error("Each question needs bilingual question, A-D options and correct answer");await save(q)}$("status").textContent=a.length+" questions imported"}catch(x){$("status").textContent="Import error: "+x.message}};
-(async()=>{try{await connect();await show()}catch(x){$("loginStatus").textContent=x.message}})();
-</script></body></html>
+$("questionForm").addEventListener("submit",async e=>{e.preventDefault();$("saveBtn").disabled=true;try{await connect();const q=readSingle();if(!valid(q))throw Error("Please complete all required fields and select correct answer A–D.");await save(q);$("questionForm").reset();message("Question saved successfully to Firebase.");}catch(err){message("Save failed: "+err.message,true)}finally{$("saveBtn").disabled=false}});
+$("bulkSave").addEventListener("click",async()=>{const btn=$("bulkSave");btn.disabled=true;try{await connect();const arr=JSON.parse($("bulk").value);if(!Array.isArray(arr)||!arr.length)throw Error("Please provide a non-empty JSON array.");const invalid=arr.findIndex(q=>!valid(q));if(invalid!==-1)throw Error("Question "+(invalid+1)+" is incomplete. Check bilingual question, A–D options and correct answer.");for(const q of arr)await save({...q,subject:String(q.subject).trim(),topic:String(q.topic||"").trim(),questionEn:String(q.questionEn).trim(),questionHi:String(q.questionHi).trim()});$("bulk").value="";message(arr.length+" questions imported successfully.");}catch(err){message("Import failed: "+err.message,true)}finally{btn.disabled=false}});
+(async()=>{try{await checkAuth()}catch(e){$("loginStatus").textContent="Firebase connection error: "+e.message}})();
+</script>
+</body>
+</html>
