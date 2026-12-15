@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>2D Cartoon Studio | BooterSpace</title>
+  <meta name="description" content="Create JSON-driven 2D cartoon animation projects in BooterSpace Video Studio.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="../index.html" aria-label="BooterSpace home">
+        <span class="brand-mark">B</span>
+        <span>Booter<span class="brand-light">Space</span><small>VIDEO STUDIO</small></span>
+      </a>
+      <div class="topbar-center"><span class="live-dot"></span> LOCAL PROJECT WORKSPACE</div>
+      <div class="topbar-actions">
+        <span class="branch-tag">2D DEVELOPMENT</span>
+        <a class="back-link" href="../index.html">← BooterSpace</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="welcome">
+        <div>
+          <p class="eyebrow">CREATIVE WORKSPACE / 01</p>
+          <h1>Bring your stories<br><span>to life.</span></h1>
+          <p class="welcome-copy">Build scene-by-scene 2D cartoon videos using structured JSON and your own reusable asset library.</p>
+        </div>
+        <div class="welcome-note">
+          <span class="note-icon">✦</span>
+          <div><strong>No AI image API required</strong><small>Studio will use assets stored in the BooterSpace library.</small></div>
+        </div>
+      </section>
+
+      <section class="type-section">
+        <div class="section-heading">
+          <div><p class="eyebrow">CHOOSE YOUR FORMAT</p><h2>What are we creating?</h2></div>
+          <span class="step-label">STEP 01 <i>—</i> VIDEO TYPE</span>
+        </div>
+        <button class="type-card selected" type="button" aria-pressed="true">
+          <span class="type-art" aria-hidden="true">
+            <span class="sun"></span><span class="hill hill-one"></span><span class="hill hill-two"></span>
+            <span class="mini-person"><i></i><b></b><em></em></span>
+            <span class="art-spark">✦</span>
+          </span>
+          <span class="type-info"><span class="type-kicker">AVAILABLE NOW · PHASE 01</span><strong>2D Cartoon Animation</strong><small>Animated characters, expressive scenes, backgrounds, props and narration.</small></span>
+          <span class="selected-check">✓</span>
+        </button>
+        <p class="future-note">More video formats may be added later. We are focusing on 2D cartoon animation first.</p>
+      </section>
+
+      <section class="workspace" id="workspace">
+        <div class="section-heading workspace-heading">
+          <div><p class="eyebrow">YOUR FIRST PROJECT</p><h2>Set up your animation</h2></div>
+          <span class="step-label">STEP 02 <i>—</i> PROJECT</span>
+        </div>
+
+        <div class="project-grid">
+          <section class="panel project-panel">
+            <div class="panel-heading"><div><span class="panel-icon">✎</span><h3>Project settings</h3></div><span class="subtle-label">BASIC SETUP</span></div>
+            <label class="field-label" for="projectTitle">Project name</label>
+            <input id="projectTitle" class="text-input" value="My First Cartoon Video" maxlength="80">
+            <div class="field-row">
+              <div><label class="field-label" for="aspectRatio">Video orientation</label><select id="aspectRatio" class="text-input"><option value="9:16">Portrait · 9:16</option><option value="16:9">Landscape · 16:9</option><option value="1:1">Square · 1:1</option></select></div>
+              <div><label class="field-label" for="frameRate">Frame rate</label><select id="frameRate" class="text-input"><option value="30">30 FPS</option><option value="24">24 FPS</option><option value="60">60 FPS</option></select></div>
+            </div>
+            <div class="project-tip"><span>ⓘ</span><p>Images and character assets will be connected from the GitHub asset library in a later development step.</p></div>
+          </section>
+
+          <section class="panel json-panel">
+            <div class="panel-heading"><div><span class="panel-icon orange">⌘</span><h3>JSON scene script</h3></div><span class="json-status" id="jsonStatus">NOT CHECKED</span></div>
+            <p class="panel-description">Paste or edit your scene instructions. Each scene will describe its background, characters, actions and duration.</p>
+            <textarea id="jsonEditor" spellcheck="false" aria-label="JSON scene script"></textarea>
+            <div class="editor-actions">
+              <button class="btn btn-quiet" id="sampleBtn" type="button">Load sample</button>
+              <div class="action-right"><button class="btn btn-outline" id="downloadBtn" type="button">↓ Download JSON</button><button class="btn btn-primary" id="validateBtn" type="button">Validate JSON ↗</button></div>
+            </div>
+            <p class="validation-message" id="validationMessage" aria-live="polite">Your script has not been checked yet.</p>
+          </section>
+        </div>
+
+        <section class="panel preview-panel">
+          <div class="panel-heading preview-heading"><div><span class="panel-icon purple">▶</span><h3>Scene preview</h3></div><span class="subtle-label">BROWSER PREVIEW</span></div>
+          <div class="preview-layout">
+            <div class="preview-stage-wrap">
+              <div class="preview-stage" id="previewStage">
+                <canvas id="previewCanvas" width="540" height="960" aria-label="Animation scene preview"></canvas>
+                <div class="stage-placeholder" id="stagePlaceholder"><span>✦</span><strong>Your story starts here</strong><small>Load the sample JSON or add your own scenes.</small></div>
+              </div>
+              <div class="stage-controls"><span id="sceneCounter">SCENE 0 / 0</span><button id="previewBtn" class="btn btn-primary" type="button">▶ Preview first scene</button></div>
+            </div>
+            <aside class="scene-sidebar">
+              <div class="scene-sidebar-head"><strong>Storyboard</strong><span id="sceneCount">0 scenes</span></div>
+              <div id="sceneList" class="scene-list"><div class="empty-scenes">Your scenes will appear here after JSON validation.</div></div>
+              <div class="asset-notice"><span>▧</span><div><strong>Asset library</strong><small>Character and background assets are planned for the next phase.</small></div><b>PLANNED</b></div>
+            </aside>
+          </div>
+        </section>
+      </section>
+
+      <footer><span>BOOTERSPACE VIDEO STUDIO</span><span>PHASE 01 · 2D CARTOON ANIMATION</span><a href="../index.html">Back to BooterSpace ↑</a></footer>
+    </main>
+  </div>
+  <script src="./studio.js"></script>
+</body>
+</html>
