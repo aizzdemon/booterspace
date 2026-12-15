@@ -29,6 +29,8 @@
         <button id="idle">Idle</button><button id="wave">Wave</button>
         <button id="arms">Arms out</button><button id="walk">Walk pose</button>
         <button id="reset" class="secondary">Reset</button><button id="redraw" class="secondary">Redraw</button>
+        <button id="happy" class="secondary">Happy face</button><button id="surprised" class="secondary">Surprised</button>
+        <button id="sad" class="secondary">Sad face</button><button id="sleepy" class="secondary">Sleepy eyes</button>
       </div>
       <label for="scale">Character scale: <span id="scaleValue">1.00</span></label>
       <input id="scale" type="range" min=".65" max="1.35" step=".05" value="1">
@@ -45,7 +47,7 @@
   const canvas=document.getElementById("stage"),ctx=canvas.getContext("2d");
   const status=document.getElementById("status");
   const scaleInput=document.getElementById("scale"),headInput=document.getElementById("head");
-  let poseName="idle";
+  let poseName="idle";\n  let expression="happy";
   const poses={
     idle:{root:{x:270,y:420},angles:{},depth:{leftArmInFront:false,rightArmInFront:true}},
     wave:{root:{x:270,y:420},angles:{rightShoulder:-145,rightElbow:-28,head:4},depth:{leftArmInFront:false,rightArmInFront:true}},
@@ -65,7 +67,7 @@
         scale:Number(scaleInput.value),
         proportions:{headScale:Number(headInput.value),torsoScale:1,armScale:1,legScale:1},
         pose:p,
-        appearance:{expression:"happy",skinTone:"#e9b58e",shirtColor:"#d95c55",pantsColor:"#376b9d",shoeColor:"#68452f",shoeStyle:"boots"}
+        appearance:{expression,skinTone:"#e9b58e",shirtColor:"#d95c55",pantsColor:"#376b9d",shoeColor:"#68452f",shoeStyle:"boots"}
       });
       status.textContent="Renderer: OK\nPose: "+poseName+"\nCharacterRig: "+(!!window.CharacterRig)+"\nCanvas: "+canvas.width+" × "+canvas.height+"\nMetrics: "+JSON.stringify({pelvisY:Math.round(result.metrics.pelvis.y),headRadius:Math.round(result.metrics.head.radius)});
     }catch(error){status.textContent="ERROR: "+error.message;console.error(error);}
@@ -76,7 +78,7 @@
   document.getElementById("arms").onclick=()=>setPose("arms");
   document.getElementById("walk").onclick=()=>setPose("walk");
   document.getElementById("reset").onclick=()=>{scaleInput.value=1;headInput.value=1;setPose("idle");updateLabels();};
-  document.getElementById("redraw").onclick=draw;
+  document.getElementById("redraw").onclick=draw;\n  ["happy","surprised","sad","sleepy"].forEach(name=>{document.getElementById(name).onclick=()=>{expression=name;draw();};});
   function updateLabels(){document.getElementById("scaleValue").textContent=Number(scaleInput.value).toFixed(2);document.getElementById("headValue").textContent=Number(headInput.value).toFixed(2);}
   scaleInput.oninput=()=>{updateLabels();draw();};headInput.oninput=()=>{updateLabels();draw();};
   updateLabels();
