@@ -132,9 +132,9 @@
   function drawEye(ctx,x,y,r,expression){
     const closed=expression==="sleepy";
     if(closed){path(ctx,()=>{ctx.moveTo(x-r,y);ctx.quadraticCurveTo(x,y-r*.35,x+r,y);},null,C.ink,2.1);return;}
-    ellipse(ctx,x,y,r*1.02,r*1.35,C.white,C.ink,1.2);
-    ellipse(ctx,x+r*.12,y-r*.05,r*.48,r*.78,C.eye,null,0);
-    ellipse(ctx,x+r*.25,y+r*.35,r*.19,r*.24,"#ffffff",null,0);
+    ellipse(ctx,x,y,r*1.16,r*1.42,C.white,C.ink,1.35);
+    ellipse(ctx,x+r*.12,y-r*.05,r*.56,r*.86,C.eye,null,0);
+    ellipse(ctx,x+r*.28,y+r*.38,r*.23,r*.28,"#ffffff",null,0);
   }
   function drawHead(ctx,m,pose,a){
     const h=m.head,r=h.radius,expression=a.expression;
@@ -149,23 +149,23 @@
       ellipse(ctx,-r*.94,-r*.03,r*.09,r*.16,a.skinShade,null,0);
       ellipse(ctx,r*.94,-r*.03,r*.09,r*.16,a.skinShade,null,0);
       // Rosy cheeks.
-      ellipse(ctx,-r*.49,-r*.31,r*.2,r*.105,a.cheek,null,0);
-      ellipse(ctx,r*.49,-r*.31,r*.2,r*.105,a.cheek,null,0);
+      ellipse(ctx,-r*.51,-r*.30,r*.22,r*.12,a.cheek,null,0);
+      ellipse(ctx,r*.51,-r*.30,r*.22,r*.12,a.cheek,null,0);
       // Brows and expressive eyes.
       const browY=r*.31;
       const browTilt=expression==="surprised"?r*.12:0;
-      path(ctx,()=>{ctx.moveTo(-r*.61,browY);ctx.quadraticCurveTo(-r*.38,browY+browTilt+r*.12,-r*.16,browY);},null,a.hair,2.6);
-      path(ctx,()=>{ctx.moveTo(r*.16,browY);ctx.quadraticCurveTo(r*.38,browY+browTilt+r*.12,r*.61,browY);},null,a.hair,2.6);
-      drawEye(ctx,-r*.34,r*.09,r*.13,expression);drawEye(ctx,r*.34,r*.09,r*.13,expression);
+      path(ctx,()=>{ctx.moveTo(-r*.61,browY);ctx.quadraticCurveTo(-r*.38,browY+browTilt+r*.17,-r*.16,browY);},null,a.hair,3.2);
+      path(ctx,()=>{ctx.moveTo(r*.16,browY);ctx.quadraticCurveTo(r*.38,browY+browTilt+r*.17,r*.61,browY);},null,a.hair,2.6);
+      drawEye(ctx,-r*.35,r*.10,r*.17,expression);drawEye(ctx,r*.35,r*.10,r*.17,expression);
       // Nose with highlight.
       path(ctx,()=>{ctx.moveTo(0,r*.06);ctx.quadraticCurveTo(-r*.13,-r*.22,0,-r*.26);ctx.quadraticCurveTo(r*.17,-r*.27,r*.17,-r*.18);},null,C.skinShade,1.8);
       ellipse(ctx,-r*.05,-r*.19,r*.08,r*.045,a.skinLight,null,0);
       // Friendly moustache.
-      path(ctx,()=>{ctx.moveTo(-r*.05,-r*.34);ctx.quadraticCurveTo(-r*.28,-r*.22,-r*.48,-r*.36);ctx.quadraticCurveTo(-r*.36,-r*.55,-r*.12,-r*.48);ctx.quadraticCurveTo(0,-r*.43,0,-r*.35);ctx.quadraticCurveTo(r*.12,-r*.43,r*.36,-r*.48);ctx.quadraticCurveTo(r*.55,-r*.55,r*.48,-r*.36);ctx.quadraticCurveTo(r*.28,-r*.22,r*.05,-r*.34);ctx.closePath();},a.hair,C.ink,1);
+      path(ctx,()=>{ctx.moveTo(-r*.05,-r*.34);ctx.quadraticCurveTo(-r*.28,-r*.20,-r*.49,-r*.34);ctx.quadraticCurveTo(-r*.36,-r*.55,-r*.12,-r*.48);ctx.quadraticCurveTo(0,-r*.43,0,-r*.35);ctx.quadraticCurveTo(r*.12,-r*.43,r*.36,-r*.48);ctx.quadraticCurveTo(r*.55,-r*.53,r*.49,-r*.34);ctx.quadraticCurveTo(r*.28,-r*.22,r*.05,-r*.34);ctx.closePath();},a.hair,C.ink,1);
       // Mouth changes with expression.
       if(expression==="surprised") ellipse(ctx,0,-r*.63,r*.105,r*.16,"#7d3e39",C.ink,1.2);
       else if(expression==="sad") path(ctx,()=>{ctx.moveTo(-r*.22,-r*.62);ctx.quadraticCurveTo(0,-r*.78,r*.22,-r*.62);},null,"#8e4a43",2);
-      else path(ctx,()=>{ctx.moveTo(-r*.24,-r*.61);ctx.quadraticCurveTo(0,-r*.82,r*.24,-r*.61);},null,"#8e4a43",2.2);
+      else path(ctx,()=>{ctx.moveTo(-r*.24,-r*.66);ctx.quadraticCurveTo(0,-r*.86,r*.24,-r*.66);},null,"#8e4a43",2.2);
       // Hat brim, crown, band and straw texture.
       ellipse(ctx,0,r*.79,r*1.35,r*.22,a.hatDark,C.ink,1.8);
       ellipse(ctx,0,r*.84,r*1.25,r*.14,a.hat,C.hatDark,1);
