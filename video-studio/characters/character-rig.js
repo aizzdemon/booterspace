@@ -15,8 +15,8 @@
   const BASE = Object.freeze({
     torsoLength: 58,
     torsoWidth: 36,
-    neckLength: 10,
-    headRadius: 22,
+    neckLength: 12,
+    headRadius: 29,
     shoulderY: 49,
     shoulderX: 19,
     upperArmLength: 27,
