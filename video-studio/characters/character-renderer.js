@@ -82,11 +82,11 @@
     const length = leg.footLength;
     const height = leg.footHeight;
     const x = direction < 0 ? -length : 0;
-    roundedRect(ctx, x, -height, length, height, 4, shoeColor);
+    roundedRect(ctx, x, 0, length, height, 4, shoeColor);
     ctx.fillStyle = shoeStyle === "boots" ? COLORS.bootLight : "rgba(255,255,255,.18)";
-    ctx.fillRect(direction < 0 ? -length + 3 : 3, -height + 2, Math.max(2, length - 7), 2);
+    ctx.fillRect(direction < 0 ? -length + 3 : 3, height - 4, Math.max(2, length - 7), 2);
     ctx.fillStyle = COLORS.bootShade || "#49301f";
-    ctx.fillRect(direction < 0 ? -length : 0, -height, length, 2);
+    ctx.fillRect(direction < 0 ? -length : 0, 0, length, 2);
   }
 
   function drawLeg(ctx, metrics, pose, side, appearance) {
@@ -142,48 +142,48 @@
 
     ctx.fillStyle = shirt;
     ctx.beginPath();
-    ctx.moveTo(-halfW * 0.72, -m.length);
-    ctx.lineTo(halfW * 0.72, -m.length);
-    ctx.lineTo(halfW, -8);
-    ctx.quadraticCurveTo(0, 8, -halfW, -8);
+    ctx.moveTo(-halfW * 0.72, 0);
+    ctx.lineTo(halfW * 0.72, 0);
+    ctx.lineTo(halfW, m.length - 8);
+    ctx.quadraticCurveTo(0, m.length + 8, -halfW, m.length - 8);
     ctx.closePath();
     ctx.fill();
 
     // Simple check pattern on the shirt.
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(-halfW * 0.72, -m.length);
-    ctx.lineTo(halfW * 0.72, -m.length);
-    ctx.lineTo(halfW, -8);
-    ctx.quadraticCurveTo(0, 8, -halfW, -8);
+    ctx.moveTo(-halfW * 0.72, 0);
+    ctx.lineTo(halfW * 0.72, 0);
+    ctx.lineTo(halfW, m.length - 8);
+    ctx.quadraticCurveTo(0, m.length + 8, -halfW, m.length - 8);
     ctx.closePath();
     ctx.clip();
     ctx.strokeStyle = COLORS.shirtLight;
     ctx.lineWidth = 2;
     for (let x = -halfW; x <= halfW; x += 9) {
-      ctx.beginPath(); ctx.moveTo(x, -m.length); ctx.lineTo(x, 5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, m.length + 5); ctx.stroke();
     }
-    for (let y = -m.length; y <= 5; y += 9) {
+    for (let y = 0; y <= m.length + 5; y += 9) {
       ctx.beginPath(); ctx.moveTo(-halfW, y); ctx.lineTo(halfW, y); ctx.stroke();
     }
     ctx.restore();
 
     // Denim bib and straps.
     ctx.fillStyle = denim;
-    roundedRect(ctx, -halfW * 0.66, -m.length + 4, m.width * 0.66, 25, 5, true);
+    roundedRect(ctx, -halfW * 0.66, 0, m.width * 0.66, 25, 5, true);
     ctx.strokeStyle = COLORS.denimLight;
     ctx.lineWidth = 5;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(-halfW * 0.58, -m.length + 17);
-    ctx.lineTo(-halfW * 0.28, -7);
-    ctx.moveTo(halfW * 0.58, -m.length + 17);
-    ctx.lineTo(halfW * 0.28, -7);
+    ctx.moveTo(-halfW * 0.58, 17);
+    ctx.lineTo(-halfW * 0.28, m.length - 7);
+    ctx.moveTo(halfW * 0.58, 17);
+    ctx.lineTo(halfW * 0.28, m.length - 7);
     ctx.stroke();
     ctx.fillStyle = "#d7b46b";
     ctx.beginPath();
-    ctx.arc(-halfW * 0.58, -m.length + 17, 2.4, 0, Math.PI * 2);
-    ctx.arc(halfW * 0.58, -m.length + 17, 2.4, 0, Math.PI * 2);
+    ctx.arc(-halfW * 0.58, 17, 2.4, 0, Math.PI * 2);
+    ctx.arc(halfW * 0.58, 17, 2.4, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -271,7 +271,7 @@
   function drawNeck(ctx, metrics, appearance) {
     const skin = safeColor(appearance.skinTone, COLORS.skin);
     ctx.fillStyle = skin;
-    roundedRect(ctx, -7, -metrics.neck.length, 14, metrics.neck.length + 3, 4, true);
+    roundedRect(ctx, -7, 0, 14, metrics.neck.length + 3, 4, true);
   }
 
   function mergeAppearance(input) {
