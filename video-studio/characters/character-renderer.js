@@ -139,42 +139,62 @@
   function drawHead(ctx,m,pose,a){
     const h=m.head,r=h.radius,expression=a.expression;
     Rig.withSavedContext(ctx,()=>{
-      ctx.translate(h.x,h.y);ctx.rotate(pose.angles.head*Math.PI/180);
-      // Hair sits behind face; face has a warm shaded lower edge.
-      drawHair(ctx,r,a);
-      ellipse(ctx,0,-r*.02,r*.91,r*1.03,a.skin,C.ink,2.2);
-      // Ear interiors.
-      ellipse(ctx,-r*.94,-r*.03,r*.2,r*.3,a.skin,C.ink,1.4);
-      ellipse(ctx,r*.94,-r*.03,r*.2,r*.3,a.skin,C.ink,1.4);
-      ellipse(ctx,-r*.94,-r*.03,r*.09,r*.16,a.skinShade,null,0);
-      ellipse(ctx,r*.94,-r*.03,r*.09,r*.16,a.skinShade,null,0);
-      // Rosy cheeks.
-      ellipse(ctx,-r*.51,-r*.30,r*.22,r*.12,a.cheek,null,0);
-      ellipse(ctx,r*.51,-r*.30,r*.22,r*.12,a.cheek,null,0);
-      // Brows and expressive eyes.
-      const browY=r*.31;
-      const browTilt=expression==="surprised"?r*.12:0;
-      path(ctx,()=>{ctx.moveTo(-r*.61,browY);ctx.quadraticCurveTo(-r*.38,browY+browTilt+r*.17,-r*.16,browY);},null,a.hair,3.2);
-      path(ctx,()=>{ctx.moveTo(r*.16,browY);ctx.quadraticCurveTo(r*.38,browY+browTilt+r*.17,r*.61,browY);},null,a.hair,2.6);
-      drawEye(ctx,-r*.35,r*.10,r*.17,expression);drawEye(ctx,r*.35,r*.10,r*.17,expression);
-      // Nose with highlight.
-      path(ctx,()=>{ctx.moveTo(0,r*.06);ctx.quadraticCurveTo(-r*.13,-r*.22,0,-r*.26);ctx.quadraticCurveTo(r*.17,-r*.27,r*.17,-r*.18);},null,C.skinShade,1.8);
-      ellipse(ctx,-r*.05,-r*.19,r*.08,r*.045,a.skinLight,null,0);
-      // Friendly moustache.
-      path(ctx,()=>{ctx.moveTo(-r*.05,-r*.34);ctx.quadraticCurveTo(-r*.28,-r*.20,-r*.49,-r*.34);ctx.quadraticCurveTo(-r*.36,-r*.55,-r*.12,-r*.48);ctx.quadraticCurveTo(0,-r*.43,0,-r*.35);ctx.quadraticCurveTo(r*.12,-r*.43,r*.36,-r*.48);ctx.quadraticCurveTo(r*.55,-r*.53,r*.49,-r*.34);ctx.quadraticCurveTo(r*.28,-r*.22,r*.05,-r*.34);ctx.closePath();},a.hair,C.ink,1);
-      // Mouth changes with expression.
-      if(expression==="surprised") ellipse(ctx,0,-r*.63,r*.105,r*.16,"#7d3e39",C.ink,1.2);
-      else if(expression==="sad") path(ctx,()=>{ctx.moveTo(-r*.22,-r*.62);ctx.quadraticCurveTo(0,-r*.78,r*.22,-r*.62);},null,"#8e4a43",2);
-      else path(ctx,()=>{ctx.moveTo(-r*.24,-r*.66);ctx.quadraticCurveTo(0,-r*.86,r*.24,-r*.66);},null,"#8e4a43",2.2);
-      // Hat brim, crown, band and straw texture.
-      ellipse(ctx,0,r*.79,r*1.35,r*.22,a.hatDark,C.ink,1.8);
-      ellipse(ctx,0,r*.84,r*1.25,r*.14,a.hat,C.hatDark,1);
-      path(ctx,()=>{ctx.moveTo(-r*.72,r*.82);ctx.quadraticCurveTo(-r*.76,r*1.58,-r*.38,r*1.69);ctx.quadraticCurveTo(0,r*1.82,r*.38,r*1.69);ctx.quadraticCurveTo(r*.76,r*1.58,r*.72,r*.82);ctx.closePath();},a.hat,C.ink,2);
-      path(ctx,()=>{ctx.moveTo(-r*.66,r*1.01);ctx.quadraticCurveTo(0,r*1.18,r*.66,r*1.01);},null,a.hatDark,1.4);
-      rr(ctx,-r*.68,r*.79,r*1.36,4,2,a.hatDark,C.ink,1);
-      for(let i=-2;i<=2;i++) line(ctx,[[i*r*.2,r*1.2],[i*r*.18,r*1.53]],"rgba(255,245,205,.45)",1);
-      // Small hat band buckle.
-      rr(ctx,-r*.11,r*.82,r*.22,4,1,C.stitch,C.hatDark,1);
+      ctx.translate(h.x,h.y);
+      ctx.rotate(pose.angles.head*Math.PI/180);
+
+      // Rounded hair silhouette behind the face.
+      path(ctx,()=>{ctx.moveTo(-r*.82,r*.48);ctx.quadraticCurveTo(-r*1.12,r*.18,-r*.94,-r*.42);ctx.quadraticCurveTo(-r*.82,-r*.96,-r*.25,-r*1.02);ctx.quadraticCurveTo(r*.48,-r*1.08,r*.91,-r*.52);ctx.quadraticCurveTo(r*1.12,r*.08,r*.82,r*.48);ctx.closePath();},a.hair,C.ink,1.8);
+
+      // Face silhouette and soft lower-face shading.
+      ellipse(ctx,0,-r*.015,r*.86,r*1.02,a.skin,C.ink,2.4);
+      path(ctx,()=>{ctx.moveTo(-r*.67,-r*.32);ctx.quadraticCurveTo(0,-r*1.12,r*.67,-r*.32);ctx.quadraticCurveTo(r*.45,-r*.91,0,-r*.91);ctx.quadraticCurveTo(-r*.45,-r*.91,-r*.67,-r*.32);ctx.closePath();},a.skinShade,null,0);
+
+      // Ears with visible inner detail.
+      ellipse(ctx,-r*.83,-r*.03,r*.19,r*.27,a.skin,C.ink,1.5);
+      ellipse(ctx,r*.83,-r*.03,r*.19,r*.27,a.skin,C.ink,1.5);
+      path(ctx,()=>{ctx.moveTo(-r*.88,-r*.02);ctx.quadraticCurveTo(-r*.76,r*.12,-r*.78,-r*.13);},null,a.skinShade,1.4);
+      path(ctx,()=>{ctx.moveTo(r*.88,-r*.02);ctx.quadraticCurveTo(r*.76,r*.12,r*.78,-r*.13);},null,a.skinShade,1.4);
+
+      // Brows sit higher and eyes are larger and more separated.
+      const browY=r*.34;
+      if(expression==="surprised"){
+        ellipse(ctx,-r*.34,browY+r*.10,r*.20,r*.045,a.hair,null,0);
+        ellipse(ctx,r*.34,browY+r*.10,r*.20,r*.045,a.hair,null,0);
+      }else{
+        path(ctx,()=>{ctx.moveTo(-r*.57,browY);ctx.quadraticCurveTo(-r*.36,browY+r*.13,-r*.15,browY);},null,a.hair,3.1);
+        path(ctx,()=>{ctx.moveTo(r*.15,browY);ctx.quadraticCurveTo(r*.36,browY+r*.13,r*.57,browY);},null,a.hair,3.1);
+      }
+      drawEye(ctx,-r*.34,r*.13,r*.17,expression);
+      drawEye(ctx,r*.34,r*.13,r*.17,expression);
+
+      // Warm cheeks and a simple rounded nose.
+      ellipse(ctx,-r*.53,-r*.27,r*.17,r*.085,a.cheek,null,0);
+      ellipse(ctx,r*.53,-r*.27,r*.17,r*.085,a.cheek,null,0);
+      ellipse(ctx,0,-r*.13,r*.105,r*.13,a.skinShade,null,0);
+      ellipse(ctx,-r*.035,-r*.08,r*.035,r*.045,a.skinLight,null,0);
+
+      // Neat, compact moustache leaves the mouth visible.
+      path(ctx,()=>{ctx.moveTo(-r*.06,-r*.34);ctx.quadraticCurveTo(-r*.28,-r*.22,-r*.47,-r*.34);ctx.quadraticCurveTo(-r*.37,-r*.49,-r*.17,-r*.45);ctx.quadraticCurveTo(-r*.06,-r*.43,0,-r*.37);ctx.quadraticCurveTo(r*.06,-r*.43,r*.17,-r*.45);ctx.quadraticCurveTo(r*.37,-r*.49,r*.47,-r*.34);ctx.quadraticCurveTo(r*.28,-r*.22,r*.06,-r*.34);ctx.closePath();},a.hair,C.ink,1);
+
+      // Expression-specific mouth.
+      if(expression==="surprised"){
+        ellipse(ctx,0,-r*.66,r*.09,r*.14,"#87433d",C.ink,1.2);
+      }else if(expression==="sad"){
+        path(ctx,()=>{ctx.moveTo(-r*.20,-r*.67);ctx.quadraticCurveTo(0,-r*.53,r*.20,-r*.67);},null,"#87433d",2.3);
+      }else if(expression==="sleepy"){
+        path(ctx,()=>{ctx.moveTo(-r*.18,-r*.66);ctx.quadraticCurveTo(0,-r*.70,r*.18,-r*.66);},null,"#87433d",2);
+      }else{
+        path(ctx,()=>{ctx.moveTo(-r*.22,-r*.64);ctx.quadraticCurveTo(0,-r*.82,r*.22,-r*.64);},null,"#87433d",2.5);
+      }
+
+      // Straw hat with a defined brim, crown and band.
+      ellipse(ctx,0,r*.78,r*1.28,r*.20,a.hatDark,C.ink,1.8);
+      ellipse(ctx,0,r*.81,r*1.18,r*.13,a.hat,C.hatDark,1);
+      path(ctx,()=>{ctx.moveTo(-r*.69,r*.79);ctx.quadraticCurveTo(-r*.73,r*1.48,-r*.34,r*1.62);ctx.quadraticCurveTo(0,r*1.75,r*.34,r*1.62);ctx.quadraticCurveTo(r*.73,r*1.48,r*.69,r*.79);ctx.closePath();},a.hat,C.ink,2);
+      path(ctx,()=>{ctx.moveTo(-r*.62,r*.99);ctx.quadraticCurveTo(0,r*1.15,r*.62,r*.99);},null,a.hatDark,1.5);
+      rr(ctx,-r*.65,r*.77,r*1.30,5,2,a.hatDark,C.ink,1);
+      for(let i=-2;i<=2;i++) line(ctx,[[i*r*.19,r*1.18],[i*r*.17,r*1.47]],"rgba(255,245,205,.5)",1);
+      rr(ctx,-r*.10,r*.79,r*.20,5,1,C.stitch,C.hatDark,1);
     });
   }
   function normalizeAppearance(input){
@@ -201,7 +221,7 @@
         ctx.translate(m.pelvis.x,m.pelvis.y);ctx.rotate(pose.angles.torso*Math.PI/180);
         if(!pose.depth.leftArmInFront)drawArm(ctx,m,pose,"left",a);
         if(!pose.depth.rightArmInFront)drawArm(ctx,m,pose,"right",a);
-        drawTorso(ctx,m.torso,a);
+        drawTorso(ctx,m,a);
         Rig.withSavedContext(ctx,()=>{ctx.translate(0,m.torso.length);drawNeck(ctx,m,a);});
         drawHead(ctx,m,pose,a);
         if(pose.depth.leftArmInFront)drawArm(ctx,m,pose,"left",a);
