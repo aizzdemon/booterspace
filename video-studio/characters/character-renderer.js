@@ -1,338 +1,214 @@
 /* BooterSpace Character Renderer
- * Phase 1: procedural American-farmer puppet renderer.
- * Requires character-rig.js to be loaded first.
- * Exposes window.CharacterRenderer.
+ * Phase 2: polished, expressive, original 2D farmer character.
+ * Procedural Canvas artwork; keeps the existing CharacterRenderer API.
+ * Requires character-rig.js first.
  */
 (function (global) {
   "use strict";
-
   const Rig = global.CharacterRig;
-  if (!Rig) {
-    throw new Error("CharacterRig is missing. Load character-rig.js before character-renderer.js.");
-  }
+  if (!Rig) throw new Error("CharacterRig is missing. Load character-rig.js first.");
 
-  const COLORS = Object.freeze({
-    skin: "#e9b58e",
-    skinShade: "#c98e6b",
-    hair: "#76503a",
-    hat: "#d8ad58",
-    hatShade: "#a97835",
-    shirt: "#d95c55",
-    shirtLight: "#f18b76",
-    shirtDark: "#9f3f42",
-    denim: "#376b9d",
-    denimLight: "#5e91bf",
-    denimDark: "#244a72",
-    boot: "#68452f",
-    bootLight: "#91623f",
-    eye: "#302b2b"
+  const C = Object.freeze({
+    ink:"#49352f", skin:"#efbd98", skinShade:"#ce9270", skinLight:"#ffdbc0",
+    hair:"#65412f", hairLight:"#8a5c3d", hat:"#e7bd69", hatLight:"#f6d58d",
+    hatDark:"#a8753e", shirt:"#d95f55", shirtLight:"#f28c79", shirtDark:"#a94343",
+    denim:"#3976a8", denimLight:"#70a5d0", denimDark:"#244d72",
+    stitch:"#e8c88a", boot:"#70472f", bootLight:"#a8754d", bootDark:"#42291f",
+    eye:"#332b29", white:"#fff8ed", cheek:"#df8c80"
   });
-
-  function safeColor(value, fallback) {
-    return typeof value === "string" && value.trim() ? value : fallback;
+  const TAU = Math.PI * 2;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function color(v,f){return typeof v==="string"&&v.trim()?v:f;}
+  function path(ctx, build, fill, stroke=C.ink, width=2){
+    ctx.beginPath(); build(); if(fill){ctx.fillStyle=fill;ctx.fill();}
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();}
   }
-
-  function roundedRect(ctx, x, y, width, height, radius, fill) {
-    const r = Math.max(0, Math.min(radius || 0, Math.abs(width) / 2, Math.abs(height) / 2));
+  function rr(ctx,x,y,w,h,r,fill,stroke=C.ink,lw=2){
+    const rad=clamp(r||0,0,Math.min(Math.abs(w),Math.abs(h))/2);
     ctx.beginPath();
-    if (typeof ctx.roundRect === "function") {
-      ctx.roundRect(x, y, width, height, r);
-    } else {
-      ctx.moveTo(x + r, y);
-      ctx.lineTo(x + width - r, y);
-      ctx.quadraticCurveTo(x + width, y, x + width, y + r);
-      ctx.lineTo(x + width, y + height - r);
-      ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
-      ctx.lineTo(x + r, y + height);
-      ctx.quadraticCurveTo(x, y + height, x, y + height - r);
-      ctx.lineTo(x, y + r);
-      ctx.quadraticCurveTo(x, y, x + r, y);
-    }
-    ctx.closePath();
-    if (fill) ctx.fill();
+    if(ctx.roundRect) ctx.roundRect(x,y,w,h,rad);
+    else {ctx.moveTo(x+rad,y);ctx.lineTo(x+w-rad,y);ctx.quadraticCurveTo(x+w,y,x+w,y+rad);ctx.lineTo(x+w,y+h-rad);ctx.quadraticCurveTo(x+w,y+h,x+w-rad,y+h);ctx.lineTo(x+rad,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-rad);ctx.lineTo(x,y+rad);ctx.quadraticCurveTo(x,y,x+rad,y);}
+    if(fill){ctx.fillStyle=fill;ctx.fill();}
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.lineJoin="round";ctx.stroke();}
   }
-
-  function capsule(ctx, x1, y1, x2, y2, radius, color) {
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.lineWidth = radius * 2;
-    ctx.lineCap = "round";
-    ctx.strokeStyle = color;
-    ctx.stroke();
+  function ellipse(ctx,x,y,rx,ry,fill,stroke=C.ink,lw=1.8,rotation=0){
+    path(ctx,()=>ctx.ellipse(x,y,rx,ry,rotation,0,TAU),fill,stroke,lw);
   }
-
-  function drawSegment(ctx, length, thickness, color, highlight) {
-    capsule(ctx, 0, 0, 0, -length, thickness / 2, color);
-    if (highlight) {
-      ctx.beginPath();
-      ctx.moveTo(-thickness * 0.18, -4);
-      ctx.lineTo(-thickness * 0.18, -length + 4);
-      ctx.lineWidth = Math.max(1, thickness * 0.12);
-      ctx.lineCap = "round";
-      ctx.strokeStyle = highlight;
-      ctx.stroke();
-    }
+  function line(ctx,pts,stroke,width=2){
+    ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
+    ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();
   }
-
-  function drawBoot(ctx, leg, side, shoeColor, shoeStyle) {
-    // Ankle is exactly footHeight above ground. The boot rectangle ends at y=0.
-    // Left and right feet point away from the body's center.
-    const direction = side === "left" ? -1 : 1;
-    const length = leg.footLength;
-    const height = leg.footHeight;
-    const x = direction < 0 ? -length : 0;
-    roundedRect(ctx, x, 0, length, height, 4, shoeColor);
-    ctx.fillStyle = shoeStyle === "boots" ? COLORS.bootLight : "rgba(255,255,255,.18)";
-    ctx.fillRect(direction < 0 ? -length + 3 : 3, height - 4, Math.max(2, length - 7), 2);
-    ctx.fillStyle = COLORS.bootShade || "#49301f";
-    ctx.fillRect(direction < 0 ? -length : 0, 0, length, 2);
+  function capsule(ctx,x1,y1,x2,y2,r,fill,outline=C.ink,lw=2){
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineWidth=r*2;ctx.lineCap="round";ctx.strokeStyle=outline;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineWidth=Math.max(1,r*2-lw*2);ctx.lineCap="round";ctx.strokeStyle=fill;ctx.stroke();
   }
-
-  function drawLeg(ctx, metrics, pose, side, appearance) {
-    const leg = metrics.legs[side];
-    const hipAngle = pose.angles[side + "Hip"] * Math.PI / 180;
-    const kneeAngle = pose.angles[side + "Knee"] * Math.PI / 180;
-    const ankleAngle = pose.angles[side + "Ankle"] * Math.PI / 180;
-    const pants = safeColor(appearance.pantsColor, COLORS.denim);
-    const shoe = safeColor(appearance.shoeColor, COLORS.boot);
-    const shoeStyle = appearance.shoeStyle || "boots";
-
-    Rig.withSavedContext(ctx, function () {
-      ctx.translate(leg.hip.x, leg.hip.y);
-      ctx.rotate(hipAngle);
-      drawSegment(ctx, leg.upperLength, 17 * metrics.proportions.legScale, pants, COLORS.denimLight);
-      ctx.translate(0, -leg.upperLength);
-      ctx.rotate(kneeAngle);
-      drawSegment(ctx, leg.lowerLength, 14 * metrics.proportions.legScale, pants, COLORS.denimLight);
-      ctx.translate(0, -leg.lowerLength);
-      ctx.rotate(ankleAngle);
-      drawBoot(ctx, leg, side, shoe, shoeStyle);
+  function drawBoot(ctx,leg,side,appearance){
+    const dir=side==="left"?-1:1, w=leg.footLength, h=leg.footHeight, x=dir<0?-w:0;
+    rr(ctx,x,0,w,h+2,4,appearance.shoeColor,C.ink,2);
+    // Curved toe cap and sole give the boot a finished silhouette.
+    ellipse(ctx,dir<0?x+3:x+w-3,h*.48,Math.max(4,w*.22),h*.43,appearance.shoeHighlight,C.ink,1.2);
+    line(ctx,[[x+2,2],[x+w-2,2]],C.bootDark,2);
+    rr(ctx,dir<0?x+w*.55:x+w*.16,h+1,w*.29,5,2,appearance.shoeColor,C.ink,1.3);
+    line(ctx,[[x+w*.57,h+3],[x+w*.79,h+3]],C.stitch,1);
+  }
+  function drawLeg(ctx,m,pose,side,a){
+    const leg=m.legs[side],p=pose.angles,hs=p[side+"Hip"]*Math.PI/180,ks=p[side+"Knee"]*Math.PI/180,as=p[side+"Ankle"]*Math.PI/180;
+    Rig.withSavedContext(ctx,()=>{
+      ctx.translate(leg.hip.x,leg.hip.y);ctx.rotate(hs);
+      capsule(ctx,0,0,0,-leg.upperLength,8.5*m.proportions.legScale,a.pantsColor,C.ink,2.2);
+      // Denim seam and knee patch.
+      line(ctx,[[-2,-7],[-2,-leg.upperLength+5]],a.denimHighlight,1.5);
+      ctx.translate(0,-leg.upperLength);ctx.rotate(ks);
+      capsule(ctx,0,0,0,-leg.lowerLength,7.2*m.proportions.legScale,a.pantsColor,C.ink,2.1);
+      line(ctx,[[-2,-5],[-2,-leg.lowerLength+5]],a.denimHighlight,1.3);
+      ctx.translate(0,-leg.lowerLength);ctx.rotate(as);drawBoot(ctx,leg,side,a);
     });
   }
-
-  function drawArm(ctx, metrics, pose, side, appearance) {
-    const shoulder = metrics.shoulders[side];
-    const arm = metrics.arms[side];
-    const shoulderAngle = pose.angles[side + "Shoulder"] * Math.PI / 180;
-    const elbowAngle = pose.angles[side + "Elbow"] * Math.PI / 180;
-    const skin = safeColor(appearance.skinTone, COLORS.skin);
-    const shirt = safeColor(appearance.shirtColor, COLORS.shirt);
-
-    Rig.withSavedContext(ctx, function () {
-      ctx.translate(shoulder.x, shoulder.y);
-      ctx.rotate(shoulderAngle);
-      drawSegment(ctx, arm.upperLength, 13 * metrics.proportions.armScale, shirt, COLORS.shirtLight);
-      ctx.translate(0, -arm.upperLength);
-      ctx.rotate(elbowAngle);
-      drawSegment(ctx, arm.lowerLength, 11 * metrics.proportions.armScale, skin, COLORS.skinShade);
-      ctx.translate(0, -arm.lowerLength);
-      ctx.fillStyle = skin;
-      ctx.beginPath();
-      ctx.arc(0, -arm.handRadius * 0.3, arm.handRadius, 0, Math.PI * 2);
-      ctx.fill();
+  function drawHand(ctx,r,a,side){
+    // Palm, thumb and four small curved fingers.
+    ellipse(ctx,0,-r*.25,r*.82,r*.9,a.skin,C.ink,1.7);
+    const sign=side==="left"?-1:1;
+    path(ctx,()=>{ctx.moveTo(sign*r*.48,-r*.2);ctx.quadraticCurveTo(sign*r*1.2,-r*.3,sign*r*.82,-r*.75);},null,C.skinShade,2.5);
+    for(let i=0;i<3;i++){
+      const x=(i-1)*r*.36;
+      path(ctx,()=>{ctx.moveTo(x,-r*.72);ctx.quadraticCurveTo(x+r*.05,-r*1.12,x+r*.18,-r*.92);},null,C.ink,1);
+    }
+  }
+  function drawArm(ctx,m,pose,side,a){
+    const sh=m.shoulders[side],arm=m.arms[side],p=pose.angles;
+    Rig.withSavedContext(ctx,()=>{
+      ctx.translate(sh.x,sh.y);ctx.rotate(p[side+"Shoulder"]*Math.PI/180);
+      // Puffy plaid sleeve.
+      capsule(ctx,0,0,0,-arm.upperLength,7.8*m.proportions.armScale,a.shirtColor,C.ink,2.1);
+      line(ctx,[[-3,-5],[-3,-arm.upperLength+4]],a.shirtHighlight,1.4);
+      ctx.translate(0,-arm.upperLength);ctx.rotate(p[side+"Elbow"]*Math.PI/180);
+      capsule(ctx,0,0,0,-arm.lowerLength,6.1*m.proportions.armScale,a.skin,C.ink,1.9);
+      ctx.translate(0,-arm.lowerLength);drawHand(ctx,arm.handRadius,a,side);
     });
   }
-
-  function drawTorso(ctx, metrics, appearance) {
-    const m = metrics.torso;
-    const shirt = safeColor(appearance.shirtColor, COLORS.shirt);
-    const denim = safeColor(appearance.pantsColor, COLORS.denim);
-    const halfW = m.width / 2;
-
-    ctx.fillStyle = shirt;
-    ctx.beginPath();
-    ctx.moveTo(-halfW * 0.72, 0);
-    ctx.lineTo(halfW * 0.72, 0);
-    ctx.lineTo(halfW, m.length - 8);
-    ctx.quadraticCurveTo(0, m.length + 8, -halfW, m.length - 8);
-    ctx.closePath();
-    ctx.fill();
-
-    // Simple check pattern on the shirt.
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(-halfW * 0.72, 0);
-    ctx.lineTo(halfW * 0.72, 0);
-    ctx.lineTo(halfW, m.length - 8);
-    ctx.quadraticCurveTo(0, m.length + 8, -halfW, m.length - 8);
-    ctx.closePath();
-    ctx.clip();
-    ctx.strokeStyle = COLORS.shirtLight;
-    ctx.lineWidth = 2;
-    for (let x = -halfW; x <= halfW; x += 9) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, m.length + 5); ctx.stroke();
-    }
-    for (let y = 0; y <= m.length + 5; y += 9) {
-      ctx.beginPath(); ctx.moveTo(-halfW, y); ctx.lineTo(halfW, y); ctx.stroke();
-    }
+  function drawShirtPattern(ctx,m){
+    const hw=m.width/2;
+    ctx.save();ctx.beginPath();ctx.moveTo(-hw*.72,0);ctx.lineTo(hw*.72,0);ctx.lineTo(hw,m.length-8);ctx.quadraticCurveTo(0,m.length+8,-hw,m.length-8);ctx.closePath();ctx.clip();
+    ctx.strokeStyle="rgba(255,224,190,.62)";ctx.lineWidth=2;
+    for(let x=-hw;x<=hw;x+=9){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,m.length+8);ctx.stroke();}
+    ctx.strokeStyle="rgba(111, forty, 45, .28)".replace("forty","40");ctx.lineWidth=1.7;
+    for(let y=5;y<m.length+5;y+=9){ctx.beginPath();ctx.moveTo(-hw,y);ctx.lineTo(hw,y);ctx.stroke();}
     ctx.restore();
-
-    // Denim bib and straps.
-    ctx.fillStyle = denim;
-    roundedRect(ctx, -halfW * 0.66, 0, m.width * 0.66, 25, 5, true);
-    ctx.strokeStyle = COLORS.denimLight;
-    ctx.lineWidth = 5;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(-halfW * 0.58, 17);
-    ctx.lineTo(-halfW * 0.28, m.length - 7);
-    ctx.moveTo(halfW * 0.58, 17);
-    ctx.lineTo(halfW * 0.28, m.length - 7);
-    ctx.stroke();
-    ctx.fillStyle = "#d7b46b";
-    ctx.beginPath();
-    ctx.arc(-halfW * 0.58, 17, 2.4, 0, Math.PI * 2);
-    ctx.arc(halfW * 0.58, 17, 2.4, 0, Math.PI * 2);
-    ctx.fill();
   }
-
-  function drawHead(ctx, metrics, pose, appearance) {
-    const head = metrics.head;
-    const skin = safeColor(appearance.skinTone, COLORS.skin);
-    const hair = safeColor(appearance.hairColor, COLORS.hair);
-    const expression = appearance.expression || pose.expression || "happy";
-    const r = head.radius;
-
-    Rig.withSavedContext(ctx, function () {
-      ctx.translate(head.x, head.y);
-      ctx.rotate(pose.angles.head * Math.PI / 180);
-
-      // Ears and face.
-      ctx.fillStyle = skin;
-      ctx.beginPath();
-      ctx.ellipse(-r * 0.92, 0, r * 0.22, r * 0.34, 0, 0, Math.PI * 2);
-      ctx.ellipse(r * 0.92, 0, r * 0.22, r * 0.34, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Hair at the sides/back.
-      ctx.fillStyle = hair;
-      ctx.beginPath();
-      ctx.arc(0, r * 0.12, r * 1.02, Math.PI, Math.PI * 2);
-      ctx.lineTo(r * 0.83, -r * 0.15);
-      ctx.quadraticCurveTo(r * 0.55, r * 0.35, r * 0.2, r * 0.45);
-      ctx.quadraticCurveTo(-r * 0.35, r * 0.5, -r * 0.83, -r * 0.12);
-      ctx.closePath();
-      ctx.fill();
-
-      // Face details.
-      ctx.fillStyle = COLORS.eye;
-      ctx.beginPath();
-      ctx.arc(-r * 0.36, r * 0.05, 2.1, 0, Math.PI * 2);
-      ctx.arc(r * 0.36, r * 0.05, 2.1, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = COLORS.hatShade;
-      ctx.lineWidth = 1.7;
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.52, r * 0.25); ctx.lineTo(-r * 0.2, r * 0.29);
-      ctx.moveTo(r * 0.2, r * 0.29); ctx.lineTo(r * 0.52, r * 0.25);
-      ctx.stroke();
-      ctx.strokeStyle = COLORS.skinShade;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(0, r * 0.02); ctx.lineTo(-2, -r * 0.2); ctx.stroke();
-
-      ctx.strokeStyle = "#8b4d3d";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      if (expression === "sad") {
-        ctx.arc(0, -r * 0.38, r * 0.22, Math.PI * 1.12, Math.PI * 1.88);
-      } else if (expression === "surprised") {
-        ctx.ellipse(0, -r * 0.34, r * 0.12, r * 0.18, 0, 0, Math.PI * 2);
-      } else {
-        ctx.arc(0, -r * 0.48, r * 0.25, 0.15, Math.PI - 0.15);
-      }
-      ctx.stroke();
-
-      // Straw/cowboy-inspired farmer hat.
-      ctx.fillStyle = COLORS.hat;
-      ctx.beginPath();
-      ctx.ellipse(0, r * 0.82, r * 1.32, r * 0.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = COLORS.hatShade;
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.72, r * 0.82);
-      ctx.quadraticCurveTo(-r * 0.68, r * 1.65, 0, r * 1.7);
-      ctx.quadraticCurveTo(r * 0.68, r * 1.65, r * 0.72, r * 0.82);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = COLORS.hat;
-      ctx.beginPath();
-      ctx.ellipse(0, r * 1.02, r * 0.72, r * 0.16, 0, Math.PI, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#9d6d32";
-      ctx.fillRect(-r * 0.7, r * 0.77, r * 1.4, 3);
+  function drawTorso(ctx,m,a){
+    const t=m.torso,hw=t.width/2;
+    path(ctx,()=>{ctx.moveTo(-hw*.72,0);ctx.quadraticCurveTo(-hw*.9,t.length*.5,-hw,t.length-8);ctx.quadraticCurveTo(0,t.length+8,hw,t.length-8);ctx.quadraticCurveTo(hw*.9,t.length*.5,hw*.72,0);ctx.closePath();},a.shirtColor,C.ink,2.5);
+    drawShirtPattern(ctx,t);
+    // Shirt collar and central placket.
+    path(ctx,()=>{ctx.moveTo(-9,t.length-3);ctx.lineTo(0,t.length-12);ctx.lineTo(9,t.length-3);ctx.lineTo(5,t.length-17);ctx.lineTo(-5,t.length-17);ctx.closePath();},a.shirtHighlight,C.ink,1.5);
+    line(ctx,[[0,7],[0,t.length-13]],a.shirtDark,2);
+    for(let y=18;y<t.length-13;y+=10) ellipse(ctx,1,y,1.5,1.5,C.stitch,null,0);
+    // Overalls body bib.
+    path(ctx,()=>{ctx.moveTo(-hw*.58,5);ctx.quadraticCurveTo(0,1,hw*.58,5);ctx.lineTo(hw*.49,29);ctx.quadraticCurveTo(0,34,-hw*.49,29);ctx.closePath();},a.pantsColor,C.ink,2);
+    // Front pocket with double stitching.
+    rr(ctx,-9,10,18,12,3,a.denimLight,C.denimDark,1.3);
+    line(ctx,[[-6,19],[6,19]],a.stitch,1);
+    // Straps, outlined and highlighted.
+    for(const s of [-1,1]){
+      path(ctx,()=>{ctx.moveTo(s*hw*.56,8);ctx.quadraticCurveTo(s*hw*.48,22,s*hw*.28,t.length-7);ctx.lineTo(s*hw*.12,t.length-9);ctx.quadraticCurveTo(s*hw*.3,20,s*hw*.38,8);ctx.closePath();},a.pantsColor,C.denimDark,1.8);
+      line(ctx,[[s*hw*.43,12],[s*hw*.25,t.length-10]],a.denimHighlight,1.7);
+      rr(ctx,s*hw*.48-3,8,6,6,1,C.stitch,C.denimDark,1);
+    }
+    // Waistband and side seams.
+    line(ctx,[[-hw*.65,1],[hw*.65,1]],a.denimHighlight,2);
+    line(ctx,[[-hw*.73,7],[-hw*.73,20]],C.denimDark,1.4);
+    line(ctx,[[hw*.73,7],[hw*.73,20]],C.denimDark,1.4);
+  }
+  function drawNeck(ctx,m,a){
+    rr(ctx,-7,0,14,m.neck.length+4,4,a.skin,C.ink,1.7);
+    ellipse(ctx,0,m.neck.length+2,6,2.5,a.skinLight,null,0);
+  }
+  function drawHair(ctx,r,a){
+    // Back hair silhouette and sideburns.
+    path(ctx,()=>{ctx.moveTo(-r*.9,-r*.1);ctx.quadraticCurveTo(-r*1.18,r*.35,-r*.82,r*.83);ctx.quadraticCurveTo(-r*.25,r*1.18,r*.25,r*1.08);ctx.quadraticCurveTo(r*1.12,r*.9,r*.9,-r*.12);ctx.closePath();},a.hair,C.ink,1.6);
+    path(ctx,()=>{ctx.moveTo(-r*.91,r*.25);ctx.quadraticCurveTo(-r*1.12,-r*.05,-r*.78,-r*.56);ctx.lineTo(-r*.65,-r*.1);ctx.closePath();},a.hairLight,null,0);
+    path(ctx,()=>{ctx.moveTo(r*.91,r*.25);ctx.quadraticCurveTo(r*1.12,-r*.05,r*.78,-r*.56);ctx.lineTo(r*.65,-r*.1);ctx.closePath();},a.hairLight,null,0);
+  }
+  function drawEye(ctx,x,y,r,expression){
+    const closed=expression==="sleepy";
+    if(closed){path(ctx,()=>{ctx.moveTo(x-r,y);ctx.quadraticCurveTo(x,y-r*.35,x+r,y);},null,C.ink,2.1);return;}
+    ellipse(ctx,x,y,r*1.02,r*1.35,C.white,C.ink,1.2);
+    ellipse(ctx,x+r*.12,y-r*.05,r*.48,r*.78,C.eye,null,0);
+    ellipse(ctx,x+r*.25,y+r*.35,r*.19,r*.24,"#ffffff",null,0);
+  }
+  function drawHead(ctx,m,pose,a){
+    const h=m.head,r=h.radius,expression=a.expression;
+    Rig.withSavedContext(ctx,()=>{
+      ctx.translate(h.x,h.y);ctx.rotate(pose.angles.head*Math.PI/180);
+      // Hair sits behind face; face has a warm shaded lower edge.
+      drawHair(ctx,r,a);
+      ellipse(ctx,0,-r*.02,r*.91,r*1.03,a.skin,C.ink,2.2);
+      // Ear interiors.
+      ellipse(ctx,-r*.94,-r*.03,r*.2,r*.3,a.skin,C.ink,1.4);
+      ellipse(ctx,r*.94,-r*.03,r*.2,r*.3,a.skin,C.ink,1.4);
+      ellipse(ctx,-r*.94,-r*.03,r*.09,r*.16,a.skinShade,null,0);
+      ellipse(ctx,r*.94,-r*.03,r*.09,r*.16,a.skinShade,null,0);
+      // Rosy cheeks.
+      ellipse(ctx,-r*.49,-r*.31,r*.2,r*.105,a.cheek,null,0);
+      ellipse(ctx,r*.49,-r*.31,r*.2,r*.105,a.cheek,null,0);
+      // Brows and expressive eyes.
+      const browY=r*.31;
+      const browTilt=expression==="surprised"?r*.12:0;
+      path(ctx,()=>{ctx.moveTo(-r*.61,browY);ctx.quadraticCurveTo(-r*.38,browY+browTilt+r*.12,-r*.16,browY);},null,a.hair,2.6);
+      path(ctx,()=>{ctx.moveTo(r*.16,browY);ctx.quadraticCurveTo(r*.38,browY+browTilt+r*.12,r*.61,browY);},null,a.hair,2.6);
+      drawEye(ctx,-r*.34,r*.09,r*.13,expression);drawEye(ctx,r*.34,r*.09,r*.13,expression);
+      // Nose with highlight.
+      path(ctx,()=>{ctx.moveTo(0,r*.06);ctx.quadraticCurveTo(-r*.13,-r*.22,0,-r*.26);ctx.quadraticCurveTo(r*.17,-r*.27,r*.17,-r*.18);},null,C.skinShade,1.8);
+      ellipse(ctx,-r*.05,-r*.19,r*.08,r*.045,a.skinLight,null,0);
+      // Friendly moustache.
+      path(ctx,()=>{ctx.moveTo(-r*.05,-r*.34);ctx.quadraticCurveTo(-r*.28,-r*.22,-r*.48,-r*.36);ctx.quadraticCurveTo(-r*.36,-r*.55,-r*.12,-r*.48);ctx.quadraticCurveTo(0,-r*.43,0,-r*.35);ctx.quadraticCurveTo(r*.12,-r*.43,r*.36,-r*.48);ctx.quadraticCurveTo(r*.55,-r*.55,r*.48,-r*.36);ctx.quadraticCurveTo(r*.28,-r*.22,r*.05,-r*.34);ctx.closePath();},a.hair,C.ink,1);
+      // Mouth changes with expression.
+      if(expression==="surprised") ellipse(ctx,0,-r*.63,r*.105,r*.16,"#7d3e39",C.ink,1.2);
+      else if(expression==="sad") path(ctx,()=>{ctx.moveTo(-r*.22,-r*.62);ctx.quadraticCurveTo(0,-r*.78,r*.22,-r*.62);},null,"#8e4a43",2);
+      else path(ctx,()=>{ctx.moveTo(-r*.24,-r*.61);ctx.quadraticCurveTo(0,-r*.82,r*.24,-r*.61);},null,"#8e4a43",2.2);
+      // Hat brim, crown, band and straw texture.
+      ellipse(ctx,0,r*.79,r*1.35,r*.22,a.hatDark,C.ink,1.8);
+      ellipse(ctx,0,r*.84,r*1.25,r*.14,a.hat,C.hatDark,1);
+      path(ctx,()=>{ctx.moveTo(-r*.72,r*.82);ctx.quadraticCurveTo(-r*.76,r*1.58,-r*.38,r*1.69);ctx.quadraticCurveTo(0,r*1.82,r*.38,r*1.69);ctx.quadraticCurveTo(r*.76,r*1.58,r*.72,r*.82);ctx.closePath();},a.hat,C.ink,2);
+      path(ctx,()=>{ctx.moveTo(-r*.66,r*1.01);ctx.quadraticCurveTo(0,r*1.18,r*.66,r*1.01);},null,a.hatDark,1.4);
+      rr(ctx,-r*.68,r*.79,r*1.36,4,2,a.hatDark,C.ink,1);
+      for(let i=-2;i<=2;i++) line(ctx,[[i*r*.2,r*1.2],[i*r*.18,r*1.53]],"rgba(255,245,205,.45)",1);
+      // Small hat band buckle.
+      rr(ctx,-r*.11,r*.82,r*.22,4,1,C.stitch,C.hatDark,1);
     });
   }
-
-  function drawNeck(ctx, metrics, appearance) {
-    const skin = safeColor(appearance.skinTone, COLORS.skin);
-    ctx.fillStyle = skin;
-    roundedRect(ctx, -7, 0, 14, metrics.neck.length + 3, 4, true);
-  }
-
-  function mergeAppearance(input) {
-    const a = input && typeof input === "object" ? input : {};
+  function normalizeAppearance(input){
+    const x=input&&typeof input==="object"?input:{};
     return {
-      skinTone: safeColor(a.skinTone, COLORS.skin),
-      hairColor: safeColor(a.hairColor, COLORS.hair),
-      shirtColor: safeColor(a.shirtColor, COLORS.shirt),
-      pantsColor: safeColor(a.pantsColor, COLORS.denim),
-      shoeColor: safeColor(a.shoeColor, COLORS.boot),
-      shoeStyle: a.shoeStyle === "shoes" ? "shoes" : "boots",
-      expression: typeof a.expression === "string" ? a.expression : "happy"
+      skin:color(x.skinTone,C.skin),skinShade:color(x.skinShade,C.skinShade),hair:color(x.hairColor,C.hair),
+      hat:color(x.hatColor,C.hat),hatDark:color(x.hatShade,C.hatDark),
+      shirtColor:color(x.shirtColor,C.shirt),shirtHighlight:color(x.shirtHighlight,C.shirtLight),shirtDark:color(x.shirtDark,C.shirtDark),
+      pantsColor:color(x.pantsColor,C.denim),denimHighlight:color(x.denimHighlight,C.denimLight),
+      shoeColor:color(x.shoeColor,C.boot),shoeHighlight:color(x.shoeHighlight,C.bootLight),
+      expression:["happy","sad","surprised","sleepy"].includes(x.expression)?x.expression:"happy",
+      cheek:color(x.cheekColor,C.cheek)
     };
   }
-
-  function renderCharacter(ctx, options) {
-    if (!ctx || typeof ctx.save !== "function") return;
-    const opts = options && typeof options === "object" ? options : {};
-    const proportions = Rig.normalizeProportions(opts.proportions);
-    const metrics = Rig.buildSkeletonMetrics(proportions);
-    const pose = Rig.normalizePose(opts.pose);
-    const appearance = mergeAppearance(opts.appearance);
-
-    Rig.withSavedContext(ctx, function () {
-      ctx.translate(pose.root.x, pose.root.y);
-      ctx.rotate(pose.root.rotation * Math.PI / 180);
-      const scale = Math.max(0.1, Math.min(4, Number.isFinite(Number(opts.scale)) ? Number(opts.scale) : 1));
-      ctx.scale(scale, scale);
-
-      // Root coordinates use y-up; flip the canvas coordinate system for natural joint math.
-      ctx.scale(1, -1);
-
-      // Legs stay anchored to the shared pelvis/ground reference.
-      drawLeg(ctx, metrics, pose, "left", appearance);
-      drawLeg(ctx, metrics, pose, "right", appearance);
-
-      // Torso pivot is the pelvis. Arms, neck and head inherit torso rotation.
-      Rig.withSavedContext(ctx, function () {
-        ctx.translate(metrics.pelvis.x, metrics.pelvis.y);
-        ctx.rotate(pose.angles.torso * Math.PI / 180);
-
-        if (!pose.depth.leftArmInFront) drawArm(ctx, metrics, pose, "left", appearance);
-        if (!pose.depth.rightArmInFront) drawArm(ctx, metrics, pose, "right", appearance);
-
-        drawTorso(ctx, metrics, appearance);
-        Rig.withSavedContext(ctx, function () {
-          ctx.translate(0, metrics.torso.length);
-          drawNeck(ctx, metrics, appearance);
-        });
-        drawHead(ctx, metrics, pose, appearance);
-
-        if (pose.depth.leftArmInFront) drawArm(ctx, metrics, pose, "left", appearance);
-        if (pose.depth.rightArmInFront) drawArm(ctx, metrics, pose, "right", appearance);
+  function renderCharacter(ctx,options){
+    if(!ctx||typeof ctx.save!=="function")return;
+    const o=options&&typeof options==="object"?options:{};
+    const proportions=Rig.normalizeProportions(o.proportions),m=Rig.buildSkeletonMetrics(proportions),pose=Rig.normalizePose(o.pose),a=normalizeAppearance(o.appearance);
+    Rig.withSavedContext(ctx,()=>{
+      ctx.translate(pose.root.x,pose.root.y);ctx.rotate(pose.root.rotation*Math.PI/180);
+      const scale=clamp(Number.isFinite(Number(o.scale))?Number(o.scale):1,.1,4);ctx.scale(scale,scale);ctx.scale(1,-1);
+      drawLeg(ctx,m,pose,"left",a);drawLeg(ctx,m,pose,"right",a);
+      Rig.withSavedContext(ctx,()=>{
+        ctx.translate(m.pelvis.x,m.pelvis.y);ctx.rotate(pose.angles.torso*Math.PI/180);
+        if(!pose.depth.leftArmInFront)drawArm(ctx,m,pose,"left",a);
+        if(!pose.depth.rightArmInFront)drawArm(ctx,m,pose,"right",a);
+        drawTorso(ctx,m.torso,a);
+        Rig.withSavedContext(ctx,()=>{ctx.translate(0,m.torso.length);drawNeck(ctx,m,a);});
+        drawHead(ctx,m,pose,a);
+        if(pose.depth.leftArmInFront)drawArm(ctx,m,pose,"left",a);
+        if(pose.depth.rightArmInFront)drawArm(ctx,m,pose,"right",a);
       });
     });
-
-    return { metrics, pose, appearance };
+    return {metrics:m,pose,appearance:a};
   }
-
-  global.CharacterRenderer = Object.freeze({
-    renderCharacter,
-    mergeAppearance
-  });
+  global.CharacterRenderer=Object.freeze({renderCharacter,mergeAppearance:normalizeAppearance});
 })(window);
