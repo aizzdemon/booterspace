@@ -64,11 +64,11 @@
       groundY: 0,
       pelvis: { x: 0, y: pelvisY },
       torso: { x: 0, y: pelvisY, length: torsoLength, width: torsoWidth },
-      neck: { x: 0, y: -torsoLength, length: BASE.neckLength * p.headScale },
-      head: { x: 0, y: -torsoLength - BASE.neckLength * p.headScale, radius: BASE.headRadius * p.headScale },
+      neck: { x: 0, y: torsoLength, length: BASE.neckLength * p.headScale },
+      head: { x: 0, y: torsoLength + BASE.neckLength * p.headScale, radius: BASE.headRadius * p.headScale },
       shoulders: {
-        left: { x: -BASE.shoulderX * p.torsoScale, y: shoulderY },
-        right: { x: BASE.shoulderX * p.torsoScale, y: shoulderY }
+        left: { x: -BASE.shoulderX * p.torsoScale, y: torsoLength - 9 * p.torsoScale },
+        right: { x: BASE.shoulderX * p.torsoScale, y: torsoLength - 9 * p.torsoScale }
       },
       arms: {
         left: { upperLength: BASE.upperArmLength * armLengthScale, lowerLength: BASE.forearmLength * armLengthScale, handRadius: BASE.handRadius * armLengthScale },
