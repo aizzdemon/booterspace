@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BooterSpace Character Test</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#111827;color:#e5e7eb;font:15px/1.5 system-ui,sans-serif}
+    main{max-width:1000px;margin:0 auto;padding:22px}h1{font-size:24px;margin:0 0 6px}
+    p{color:#aebbd0;margin:0 0 16px}.layout{display:grid;grid-template-columns:minmax(280px,540px) minmax(220px,1fr);gap:18px;align-items:start}
+    canvas{display:block;width:100%;height:auto;background:#dbeafe;border:1px solid #64748b;border-radius:12px}
+    .panel{background:#1f2937;border:1px solid #374151;border-radius:12px;padding:16px}
+    .buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px}button{border:0;border-radius:8px;padding:10px;background:#2563eb;color:white;font-weight:600;cursor:pointer}
+    button.secondary{background:#374151}button:hover{filter:brightness(1.12)}
+    label{display:block;margin:16px 0 6px;color:#cbd5e1}input[type=range]{width:100%}
+    #status{white-space:pre-wrap;margin-top:14px;padding:10px;background:#111827;border-radius:8px;color:#a7f3d0;font-size:13px}
+    @media(max-width:720px){.layout{grid-template-columns:1fr}main{padding:14px}}
+  </style>
+</head>
+<body>
+<main>
+  <h1>BooterSpace — Character Test</h1>
+  <p>Is test page par Farmer character ko Studio se alag check kiya ja raha hai. Ye main Studio ko modify nahi karta.</p>
+  <div class="layout">
+    <canvas id="stage" width="540" height="700" aria-label="Farmer character preview"></canvas>
+    <section class="panel">
+      <strong>Pose tests</strong>
+      <div class="buttons" style="margin-top:12px">
+        <button id="idle">Idle</button><button id="wave">Wave</button>
+        <button id="arms">Arms out</button><button id="walk">Walk pose</button>
+        <button id="reset" class="secondary">Reset</button><button id="redraw" class="secondary">Redraw</button>
+      </div>
+      <label for="scale">Character scale: <span id="scaleValue">1.00</span></label>
+      <input id="scale" type="range" min=".65" max="1.35" step=".05" value="1">
+      <label for="head">Head size: <span id="headValue">1.00</span></label>
+      <input id="head" type="range" min=".75" max="1.35" step=".05" value="1">
+      <div id="status">Loading character scripts…</div>
+    </section>
+  </div>
+</main>
+<script src="./character-rig.js"></script>
+<script src="./character-renderer.js"></script>
+<script>
+(function(){
+  const canvas=document.getElementById("stage"),ctx=canvas.getContext("2d");
+  const status=document.getElementById("status");
+  const scaleInput=document.getElementById("scale"),headInput=document.getElementById("head");
+  let poseName="idle";
+  const poses={
+    idle:{root:{x:270,y:420},angles:{},depth:{leftArmInFront:false,rightArmInFront:true}},
+    wave:{root:{x:270,y:420},angles:{rightShoulder:-145,rightElbow:-28,head:4},depth:{leftArmInFront:false,rightArmInFront:true}},
+    arms:{root:{x:270,y:420},angles:{leftShoulder:65,rightShoulder:-65,leftElbow:-8,rightElbow:8},depth:{leftArmInFront:true,rightArmInFront:true}},
+    walk:{root:{x:270,y:420},angles:{leftHip:-24,leftKnee:30,rightHip:22,rightKnee:-18,leftShoulder:25,rightShoulder:-25},depth:{leftArmInFront:false,rightArmInFront:true}}
+  };
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const sky=ctx.createLinearGradient(0,0,0,700);sky.addColorStop(0,"#bfdbfe");sky.addColorStop(1,"#fef3c7");
+    ctx.fillStyle=sky;ctx.fillRect(0,0,540,700);
+    ctx.fillStyle="#86a96b";ctx.beginPath();ctx.ellipse(270,615,310,100,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#6b8f52";ctx.fillRect(0,640,540,60);
+    ctx.fillStyle="rgba(30,41,59,.15)";ctx.beginPath();ctx.ellipse(270,585,90,15,0,0,Math.PI*2);ctx.fill();
+    try{
+      const p=JSON.parse(JSON.stringify(poses[poseName]));
+      const result=window.CharacterRenderer.renderCharacter(ctx,{
+        scale:Number(scaleInput.value),
+        proportions:{headScale:Number(headInput.value),torsoScale:1,armScale:1,legScale:1},
+        pose:p,
+        appearance:{expression:"happy",skinTone:"#e9b58e",shirtColor:"#d95c55",pantsColor:"#376b9d",shoeColor:"#68452f",shoeStyle:"boots"}
+      });
+      status.textContent="Renderer: OK\nPose: "+poseName+"\nCharacterRig: "+(!!window.CharacterRig)+"\nCanvas: "+canvas.width+" × "+canvas.height+"\nMetrics: "+JSON.stringify({pelvisY:Math.round(result.metrics.pelvis.y),headRadius:Math.round(result.metrics.head.radius)});
+    }catch(error){status.textContent="ERROR: "+error.message;console.error(error);}
+  }
+  function setPose(name){poseName=name;draw();}
+  document.getElementById("idle").onclick=()=>setPose("idle");
+  document.getElementById("wave").onclick=()=>setPose("wave");
+  document.getElementById("arms").onclick=()=>setPose("arms");
+  document.getElementById("walk").onclick=()=>setPose("walk");
+  document.getElementById("reset").onclick=()=>{scaleInput.value=1;headInput.value=1;setPose("idle");updateLabels();};
+  document.getElementById("redraw").onclick=draw;
+  function updateLabels(){document.getElementById("scaleValue").textContent=Number(scaleInput.value).toFixed(2);document.getElementById("headValue").textContent=Number(headInput.value).toFixed(2);}
+  scaleInput.oninput=()=>{updateLabels();draw();};headInput.oninput=()=>{updateLabels();draw();};
+  updateLabels();
+  if(!window.CharacterRig||!window.CharacterRenderer){status.textContent="ERROR: Character scripts load nahi hue. Browser console/network check karein.";return;}
+  draw();
+})();
+</script>
+</body>
+</html>
