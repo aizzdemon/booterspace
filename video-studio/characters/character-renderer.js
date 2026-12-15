@@ -317,7 +317,10 @@
         if (!pose.depth.rightArmInFront) drawArm(ctx, metrics, pose, "right", appearance);
 
         drawTorso(ctx, metrics, appearance);
-        drawNeck(ctx, metrics, appearance);
+        Rig.withSavedContext(ctx, function () {
+          ctx.translate(0, metrics.torso.length);
+          drawNeck(ctx, metrics, appearance);
+        });
         drawHead(ctx, metrics, pose, appearance);
 
         if (pose.depth.leftArmInFront) drawArm(ctx, metrics, pose, "left", appearance);
