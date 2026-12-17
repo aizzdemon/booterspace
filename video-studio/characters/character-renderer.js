@@ -82,10 +82,12 @@
       organicLimb(ctx,0,0,leg.upperLength,10.5*m.proportions.legScale,a.pantsColor,a.denimHighlight,side);
       // Denim seam and knee patch.
       line(ctx,[[-2,-7],[-2,-leg.upperLength+5]],a.denimHighlight,1.5);
-      ellipse(ctx,0,-leg.upperLength+2,8.8*m.proportions.legScale,7.5*m.proportions.legScale,a.pantsColor,C.ink,1.4);\n      ctx.translate(0,-leg.upperLength);ctx.rotate(ks);
+      ellipse(ctx,0,-leg.upperLength+2,8.8*m.proportions.legScale,7.5*m.proportions.legScale,a.pantsColor,C.ink,1.4);
+      ctx.translate(0,-leg.upperLength);ctx.rotate(ks);
       organicLimb(ctx,0,0,leg.lowerLength,9.2*m.proportions.legScale,a.pantsColor,a.denimHighlight,side);
       line(ctx,[[-2,-5],[-2,-leg.lowerLength+5]],a.denimHighlight,1.3);
-      ellipse(ctx,0,-leg.lowerLength+2,7.6*m.proportions.legScale,6.5*m.proportions.legScale,a.pantsColor,C.ink,1.2);\n      ctx.translate(0,-leg.lowerLength);ctx.rotate(as);drawBoot(ctx,leg,side,a);
+      ellipse(ctx,0,-leg.lowerLength+2,7.6*m.proportions.legScale,6.5*m.proportions.legScale,a.pantsColor,C.ink,1.2);
+      ctx.translate(0,-leg.lowerLength);ctx.rotate(as);drawBoot(ctx,leg,side,a);
     });
   }
   function drawHand(ctx,r,a,side){
@@ -105,9 +107,11 @@
       // Puffy plaid sleeve.
       organicLimb(ctx,0,0,arm.upperLength,10*m.proportions.armScale,a.shirtColor,a.shirtHighlight,side);
       line(ctx,[[-3,-5],[-3,-arm.upperLength+4]],a.shirtHighlight,1.4);
-      ellipse(ctx,0,-arm.upperLength+1,8.1*m.proportions.armScale,7.2*m.proportions.armScale,a.shirtColor,C.ink,1.2);\n      ctx.translate(0,-arm.upperLength);ctx.rotate(p[side+"Elbow"]*Math.PI/180);
+      ellipse(ctx,0,-arm.upperLength+1,8.1*m.proportions.armScale,7.2*m.proportions.armScale,a.shirtColor,C.ink,1.2);
+      ctx.translate(0,-arm.upperLength);ctx.rotate(p[side+"Elbow"]*Math.PI/180);
       organicLimb(ctx,0,0,arm.lowerLength,7.8*m.proportions.armScale,a.skin,a.skinLight,side);
-      ellipse(ctx,0,-arm.lowerLength+1,7.2*m.proportions.armScale,6.3*m.proportions.armScale,a.skin,C.ink,1.1);\n      ctx.translate(0,-arm.lowerLength);drawHand(ctx,arm.handRadius,a,side);
+      ellipse(ctx,0,-arm.lowerLength+1,7.2*m.proportions.armScale,6.3*m.proportions.armScale,a.skin,C.ink,1.1);
+      ctx.translate(0,-arm.lowerLength);drawHand(ctx,arm.handRadius,a,side);
     });
   }
   function drawShirtPattern(ctx,m){
