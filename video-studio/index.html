@@ -93,12 +93,13 @@
                 <canvas id="previewCanvas" width="540" height="960" aria-label="Animation scene preview"></canvas>
                 <div class="stage-placeholder" id="stagePlaceholder"><span>✦</span><strong>Your story starts here</strong><small>Load the sample JSON or add your own scenes.</small></div>
               </div>
-              <div class="stage-controls"><span id="sceneCounter">SCENE 0 / 0</span><button id="previewBtn" class="btn btn-primary" type="button">▶ Preview first scene</button></div>
+              <div class="stage-controls"><span id="sceneCounter">SCENE 0 / 0</span><div class="transport"><button id="playBtn" class="btn btn-primary" type="button">▶ Play</button><button id="pauseBtn" class="btn btn-outline" type="button">Ⅱ Pause</button><button id="stopBtn" class="btn btn-outline" type="button">■ Stop</button></div></div>
+              <div class="timeline-controls"><label for="timelineScrubber">TIMELINE <span id="timeReadout">00:00 / 00:00</span></label><input id="timelineScrubber" type="range" min="0" max="1000" value="0"><div class="export-row"><label class="btn btn-outline audio-pick" for="audioFile">＋ Add audio</label><input id="audioFile" type="file" accept="audio/*" hidden><span id="audioName">No audio added</span><button id="exportBtn" class="btn btn-primary" type="button">↓ Export video (WebM)</button></div><p id="exportStatus" class="export-status" aria-live="polite">Export runs in this browser. Keep this tab open until it finishes.</p></div>
             </div>
             <aside class="scene-sidebar">
               <div class="scene-sidebar-head"><strong>Storyboard</strong><span id="sceneCount">0 scenes</span></div>
               <div id="sceneList" class="scene-list"><div class="empty-scenes">Your scenes will appear here after JSON validation.</div></div>
-              <div class="asset-notice"><span>▧</span><div><strong>Asset library</strong><small>Character and background assets are planned for the next phase.</small></div><b>PLANNED</b></div>
+              <div class="asset-notice"><span>▧</span><div><strong>Character renderer</strong><small>Reusable farmer puppet with animated actions.</small></div><b>ACTIVE</b></div>
             </aside>
           </div>
         </section>
