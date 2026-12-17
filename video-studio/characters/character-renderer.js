@@ -38,6 +38,30 @@
     ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
     ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();
   }
+  function organicLimb(ctx,x,y,length,width,fill,highlight,side){
+    // One continuous tapered silhouette instead of a pair of toy-like capsules.
+    const sign=side==="left"?-1:1, w=width, L=length;
+    path(ctx,()=>{
+      ctx.moveTo(-w*.72,2);
+      ctx.bezierCurveTo(-w*1.12,-L*.18,-w*.72,-L*.72,-w*.48,-L);
+      ctx.quadraticCurveTo(0,-L-w*.10,w*.48,-L);
+      ctx.bezierCurveTo(w*.76,-L*.72,w*1.10,-L*.18,w*.72,2);
+      ctx.quadraticCurveTo(0,w*.30,-w*.72,2);
+      ctx.closePath();
+    },fill,C.ink,2.1);
+    path(ctx,()=>{
+      ctx.moveTo(-w*.42,-w*.12);
+      ctx.bezierCurveTo(-w*.58,-L*.25,-w*.20,-L*.74,-w*.16,-L*.88);
+      ctx.quadraticCurveTo(w*.02,-L*.93,w*.20,-L*.80);
+      ctx.bezierCurveTo(w*.03,-L*.46,w*.14,-L*.20,-w*.08,-w*.05);
+      ctx.closePath();
+    },highlight,null,0);
+    // Soft contour seam, not a hard mechanical joint.
+    path(ctx,()=>{
+      ctx.moveTo(-w*.48,-L*.76);
+      ctx.quadraticCurveTo(0,-L*.69,w*.48,-L*.76);
+    },null,"rgba(65,43,36,.42)",1.1);
+  }
   function capsule(ctx,x1,y1,x2,y2,r,fill,outline=C.ink,lw=2){
     ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineWidth=r*2;ctx.lineCap="round";ctx.strokeStyle=outline;ctx.stroke();
     ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineWidth=Math.max(1,r*2-lw*2);ctx.lineCap="round";ctx.strokeStyle=fill;ctx.stroke();
@@ -55,13 +79,13 @@
     const leg=m.legs[side],p=pose.angles,hs=p[side+"Hip"]*Math.PI/180,ks=p[side+"Knee"]*Math.PI/180,as=p[side+"Ankle"]*Math.PI/180;
     Rig.withSavedContext(ctx,()=>{
       ctx.translate(leg.hip.x,leg.hip.y);ctx.rotate(hs);
-      capsule(ctx,0,0,0,-leg.upperLength,8.5*m.proportions.legScale,a.pantsColor,C.ink,2.2);
+      organicLimb(ctx,0,0,leg.upperLength,10.5*m.proportions.legScale,a.pantsColor,a.denimHighlight,side);
       // Denim seam and knee patch.
       line(ctx,[[-2,-7],[-2,-leg.upperLength+5]],a.denimHighlight,1.5);
-      ctx.translate(0,-leg.upperLength);ctx.rotate(ks);
-      capsule(ctx,0,0,0,-leg.lowerLength,7.2*m.proportions.legScale,a.pantsColor,C.ink,2.1);
+      ellipse(ctx,0,-leg.upperLength+2,8.8*m.proportions.legScale,7.5*m.proportions.legScale,a.pantsColor,C.ink,1.4);\n      ctx.translate(0,-leg.upperLength);ctx.rotate(ks);
+      organicLimb(ctx,0,0,leg.lowerLength,9.2*m.proportions.legScale,a.pantsColor,a.denimHighlight,side);
       line(ctx,[[-2,-5],[-2,-leg.lowerLength+5]],a.denimHighlight,1.3);
-      ctx.translate(0,-leg.lowerLength);ctx.rotate(as);drawBoot(ctx,leg,side,a);
+      ellipse(ctx,0,-leg.lowerLength+2,7.6*m.proportions.legScale,6.5*m.proportions.legScale,a.pantsColor,C.ink,1.2);\n      ctx.translate(0,-leg.lowerLength);ctx.rotate(as);drawBoot(ctx,leg,side,a);
     });
   }
   function drawHand(ctx,r,a,side){
@@ -79,11 +103,11 @@
     Rig.withSavedContext(ctx,()=>{
       ctx.translate(sh.x,sh.y);ctx.rotate(p[side+"Shoulder"]*Math.PI/180);
       // Puffy plaid sleeve.
-      capsule(ctx,0,0,0,-arm.upperLength,7.8*m.proportions.armScale,a.shirtColor,C.ink,2.1);
+      organicLimb(ctx,0,0,arm.upperLength,10*m.proportions.armScale,a.shirtColor,a.shirtHighlight,side);
       line(ctx,[[-3,-5],[-3,-arm.upperLength+4]],a.shirtHighlight,1.4);
-      ctx.translate(0,-arm.upperLength);ctx.rotate(p[side+"Elbow"]*Math.PI/180);
-      capsule(ctx,0,0,0,-arm.lowerLength,6.1*m.proportions.armScale,a.skin,C.ink,1.9);
-      ctx.translate(0,-arm.lowerLength);drawHand(ctx,arm.handRadius,a,side);
+      ellipse(ctx,0,-arm.upperLength+1,8.1*m.proportions.armScale,7.2*m.proportions.armScale,a.shirtColor,C.ink,1.2);\n      ctx.translate(0,-arm.upperLength);ctx.rotate(p[side+"Elbow"]*Math.PI/180);
+      organicLimb(ctx,0,0,arm.lowerLength,7.8*m.proportions.armScale,a.skin,a.skinLight,side);
+      ellipse(ctx,0,-arm.lowerLength+1,7.2*m.proportions.armScale,6.3*m.proportions.armScale,a.skin,C.ink,1.1);\n      ctx.translate(0,-arm.lowerLength);drawHand(ctx,arm.handRadius,a,side);
     });
   }
   function drawShirtPattern(ctx,m){
