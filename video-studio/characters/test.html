@@ -30,7 +30,7 @@
         <button id="arms">Arms out</button><button id="walk">Walk pose</button>
         <button id="reset" class="secondary">Reset</button><button id="redraw" class="secondary">Redraw</button>
         <button id="happy" class="secondary">Happy face</button><button id="surprised" class="secondary">Surprised</button>
-        <button id="sad" class="secondary">Sad face</button><button id="sleepy" class="secondary">Sleepy eyes</button>
+        <button id="sad" class="secondary">Sad</button><button id="angry" class="secondary">Angry</button><button id="thinking" class="secondary">Thinking</button><button id="winking" class="secondary">Winking</button><button id="shocked" class="secondary">Shocked</button><button id="confident" class="secondary">Confident</button><button id="sleepy" class="secondary">Sleepy</button>
       </div>
       <label for="scale">Character scale: <span id="scaleValue">1.00</span></label>
       <input id="scale" type="range" min=".65" max="1.35" step=".05" value="1">
@@ -80,7 +80,7 @@
   document.getElementById("walk").onclick=()=>setPose("walk");
   document.getElementById("reset").onclick=()=>{scaleInput.value=1;headInput.value=1;setPose("idle");updateLabels();};
   document.getElementById("redraw").onclick=draw;
-  ["happy","surprised","sad","sleepy"].forEach(name=>{document.getElementById(name).onclick=()=>{expression=name;draw();};});
+  ["happy","surprised","sad","angry","thinking","winking","shocked","confident","sleepy"].forEach(name=>{document.getElementById(name).onclick=()=>{expression=name;draw();};});
   function updateLabels(){document.getElementById("scaleValue").textContent=Number(scaleInput.value).toFixed(2);document.getElementById("headValue").textContent=Number(headInput.value).toFixed(2);}
   scaleInput.oninput=()=>{updateLabels();draw();};headInput.oninput=()=>{updateLabels();draw();};
   updateLabels();
