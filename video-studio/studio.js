@@ -56,7 +56,7 @@ function drawScene(scene,index,local,duration){
   if(!window.CharacterRenderer)return;
   const positions={left:width*.28,center:width*.5,right:width*.72};
   const x=Number.isFinite(Number(ch.x))?Number(ch.x):(positions[ch.position]||width*.5);
-  const y=Number.isFinite(Number(ch.y))?Number(ch.y):height*.73;
+  const y=Number.isFinite(Number(ch.y))?Number(ch.y):height*.525;
   const scale=Number.isFinite(Number(ch.scale))?Math.max(.25,Math.min(4,Number(ch.scale))):Math.max(.65,Math.min(2.5,Math.min(height*.43/170,width*.34/60)));
   const action=String(ch.action||"idle").toLowerCase(),phase=local/Math.max(.1,duration)*Math.PI*2;
   const a={torso:0,head:0,leftShoulder:0,leftElbow:0,rightShoulder:0,rightElbow:0,leftHip:0,leftKnee:0,rightHip:0,rightKnee:0};
