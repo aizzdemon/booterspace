@@ -14,7 +14,7 @@
     hatDark:"#a8753e", shirt:"#d95f55", shirtLight:"#f28c79", shirtDark:"#a94343",
     denim:"#3976a8", denimLight:"#70a5d0", denimDark:"#244d72",
     stitch:"#e8c88a", boot:"#70472f", bootLight:"#a8754d", bootDark:"#42291f",
-    eye:"#332b29", white:"#fff8ed", cheek:"#df8c80"
+    eye:"#2f83c7", white:"#fff8ed", cheek:"#df8c80"
   });
   const TAU = Math.PI * 2;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -130,11 +130,18 @@
     path(ctx,()=>{ctx.moveTo(r*.91,r*.25);ctx.quadraticCurveTo(r*1.12,-r*.05,r*.78,-r*.56);ctx.lineTo(r*.65,-r*.1);ctx.closePath();},a.hairLight,null,0);
   }
   function drawEye(ctx,x,y,r,expression){
-    const closed=expression==="sleepy";
-    if(closed){path(ctx,()=>{ctx.moveTo(x-r,y);ctx.quadraticCurveTo(x,y-r*.35,x+r,y);},null,C.ink,2.1);return;}
-    ellipse(ctx,x,y,r*1.16,r*1.42,C.white,C.ink,1.35);
-    ellipse(ctx,x+r*.12,y-r*.05,r*.56,r*.86,C.eye,null,0);
-    ellipse(ctx,x+r*.28,y+r*.38,r*.23,r*.28,"#ffffff",null,0);
+    const wink=expression==="winking"&&x>0;
+    const closed=expression==="sleepy"||wink;
+    if(closed){
+      path(ctx,()=>{ctx.moveTo(x-r*1.1,y);ctx.quadraticCurveTo(x,y-r*.48,x+r*1.1,y);},null,C.ink,2.6);
+      return;
+    }
+    const eyeScale=expression==="shocked"||expression==="surprised"?1.18:1;
+    ellipse(ctx,x,y,r*1.16*eyeScale,r*1.42*eyeScale,C.white,C.ink,1.45);
+    const lookX=expression==="thinking"?r*.34:r*.12;
+    const lookY=expression==="thinking"?r*.25:-r*.05;
+    ellipse(ctx,x+lookX,y+lookY,r*.56,r*.86,C.eye,C.ink,.6);
+    ellipse(ctx,x+lookX+r*.16,y+lookY+r*.43,r*.20,r*.24,"#ffffff",null,0);
   }
   function drawHead(ctx,m,pose,a){
     const h=m.head,r=h.radius,expression=a.expression;
@@ -167,6 +174,8 @@
       drawEye(ctx,-r*.34,r*.13,r*.17,expression);
       drawEye(ctx,r*.34,r*.13,r*.17,expression);
 
+      // Short, shaped beard frames the jaw like the character reference.
+      path(ctx,()=>{ctx.moveTo(-r*.70,-r*.27);ctx.quadraticCurveTo(-r*.68,-r*.67,-r*.36,-r*.82);ctx.quadraticCurveTo(0,-r*1.02,r*.36,-r*.82);ctx.quadraticCurveTo(r*.68,-r*.67,r*.70,-r*.27);ctx.quadraticCurveTo(r*.48,-r*.52,r*.27,-r*.56);ctx.quadraticCurveTo(0,-r*.48,-r*.27,-r*.56);ctx.quadraticCurveTo(-r*.48,-r*.52,-r*.70,-r*.27);ctx.closePath();},a.hair,C.ink,1.4);
       // Warm cheeks and a simple rounded nose.
       ellipse(ctx,-r*.53,-r*.27,r*.17,r*.085,a.cheek,null,0);
       ellipse(ctx,r*.53,-r*.27,r*.17,r*.085,a.cheek,null,0);
@@ -205,7 +214,7 @@
       shirtColor:color(x.shirtColor,C.shirt),shirtHighlight:color(x.shirtHighlight,C.shirtLight),shirtDark:color(x.shirtDark,C.shirtDark),
       pantsColor:color(x.pantsColor,C.denim),denimHighlight:color(x.denimHighlight,C.denimLight),
       shoeColor:color(x.shoeColor,C.boot),shoeHighlight:color(x.shoeHighlight,C.bootLight),
-      expression:["happy","sad","surprised","sleepy"].includes(x.expression)?x.expression:"happy",
+      expression:["happy","sad","angry","surprised","thinking","winking","shocked","confident","sleepy"].includes(x.expression)?x.expression:"happy",
       cheek:color(x.cheekColor,C.cheek)
     };
   }
