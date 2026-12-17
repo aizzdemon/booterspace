@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI JSON Video Maker Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans Devanagari for Hindi -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+            background-color: #0b0f19;
+            color: #e2e8f0;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-20 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-white leading-tight">Browser Video Maker Studio</h1>
+                    <p class="text-xs text-slate-400">JSON to Animated Video • 100% Client-Side for GitHub Pages</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="playPreviewBtn" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium text-white border border-slate-700 transition flex items-center gap-2">
+                    <svg class="w-4 h-4 text-emerald-400" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    Preview
+                </button>
+                <button id="stopPreviewBtn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium text-slate-300 border border-slate-700 transition">
+                    Stop
+                </button>
+                <button id="exportVideoBtn" class="px-4 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    Generate & Download Video
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Status Notification Banner (Replaces alert()) -->
+    <div id="statusBanner" class="hidden max-w-7xl mx-auto w-full px-4 mt-3">
+        <div id="statusMessage" class="px-4 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between border"></div>
+    </div>
+
+    <!-- Main Studio Layout -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Left Sidebar: Controls, JSON Script & Scenes -->
+        <aside class="lg:col-span-5 flex flex-col gap-4 max-h-[calc(100vh-110px)] overflow-y-auto pr-1">
+
+            <!-- JSON Script Importer -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                        JSON Script to Video
+                    </h2>
+                    <button id="toggleVoiceBtn" class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-medium transition">
+                        Voice Preview: ON
+                    </button>
+                </div>
+                <textarea id="jsonInput" rows="8" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono text-emerald-300 focus:outline-none focus:border-indigo-500 resize-y" placeholder="Paste your JSON script here..."></textarea>
+                <button id="loadJsonBtn" class="mt-2.5 w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition shadow-md shadow-indigo-600/20">
+                    Load JSON & Build Video
+                </button>
+            </section>
+
+            <!-- Video & Character Settings -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <h2 class="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                    Video Settings
+                </h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-1">Aspect Ratio</label>
+                        <select id="aspectRatio" class="w-full bg-slate-800 border border-slate-700 text-sm rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500">
+                            <option value="9:16">Reels / Shorts (9:16)</option>
+                            <option value="16:9">YouTube (16:9)</option>
+                            <option value="1:1">Square (1:1)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-1">Animation Style</label>
+                        <select id="animStyle" class="w-full bg-slate-800 border border-slate-700 text-sm rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500">
+                            <option value="fade">Smooth Fade</option>
+                            <option value="zoom">Zoom In (Ken Burns)</option>
+                            <option value="slide">Slide Up</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Animated Character Selector -->
+                <div class="mt-3">
+                    <label class="text-xs text-slate-400 block mb-1">Animated Character</label>
+                    <select id="characterSelect" class="w-full bg-slate-800 border border-slate-700 text-sm rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500">
+                        <option value="farmer">Farmer (किसान रामू)</option>
+                        <option value="bot">Cute AI Bot</option>
+                        <option value="host">Narrator Boy</option>
+                        <option value="none">No Character</option>
+                    </select>
+                </div>
+
+                <!-- Background Music Upload -->
+                <div class="mt-3">
+                    <label class="text-xs text-slate-400 block mb-1">Background Music (MP3 / WAV - Optional)</label>
+                    <input type="file" id="audioUpload" accept="audio/*" class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-indigo-400 hover:file:bg-slate-700 cursor-pointer">
+                </div>
+            </section>
+
+            <!-- Scenes Editor List -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        Scenes (<span id="sceneCount">0</span>)
+                    </h2>
+                    <button id="addSceneBtn" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-400 border border-slate-700 transition">
+                        + Add Scene
+                    </button>
+                </div>
+                <div id="scenesContainer" class="flex flex-col gap-3"></div>
+            </section>
+        </aside>
+
+        <!-- Right Panel: Live Video Canvas Preview -->
+        <section class="lg:col-span-7 flex flex-col items-center justify-start bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+            <div class="w-full flex items-center justify-between mb-3">
+                <span id="videoTitleDisplay" class="text-sm font-semibold text-slate-200 truncate">एक नई सुबह</span>
+                <div class="flex items-center gap-3 text-xs text-slate-400">
+                    <span id="timeDisplay">0.0s / 30.0s</span>
+                    <span id="recordingBadge" class="hidden px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse font-medium">
+                        ● Recording
+                    </span>
+                </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="w-full flex-1 flex items-center justify-center bg-slate-950 rounded-xl p-3 border border-slate-800/80 min-h-[420px]">
+                <canvas id="videoCanvas" class="rounded-lg shadow-2xl max-h-[68vh] w-auto max-w-full"></canvas>
+            </div>
+
+            <p class="text-[11px] text-slate-500 mt-3 text-center">
+                Tip: Downloaded <code>.webm</code> video includes all visuals, Hindi text, animated character, and uploaded background music.
+            </p>
+        </section>
+
+    </main>
+
+    <script>
+        // --- Default Sample JSON (User Provided) ---
+        const defaultJSON = {
+            "video": {
+                "title": "एक नई सुबह",
+                "duration": 30,
+                "width": 1080,
+                "height": 1920,
+                "fps": 30
+            },
+            "title": "एक नई सुबह",
+            "scenes": [
+                {
+                    "scene": 1,
+                    "duration": 7,
+                    "visual": "सुबह का सुंदर दृश्य, आसमान में उगता सूरज और हरे-भरे खेत।",
+                    "audio": "सुबह की पहली किरण के साथ, किसान रामू एक नए दिन की शुरुआत करता है।"
+                },
+                {
+                    "scene": 2,
+                    "duration": 8,
+                    "visual": "किसान अपने घर से निकलकर खेत की ओर जाता है।",
+                    "audio": "उसके चेहरे पर मुस्कान थी और दिल में अपनी फसल को लेकर कई सपने।"
+                },
+                {
+                    "scene": 3,
+                    "duration": 8,
+                    "visual": "किसान खेत में पौधों को पानी देता है और मिट्टी को ध्यान से देखता है।",
+                    "audio": "वह जानता था कि अच्छी फसल सिर्फ मेहनत से नहीं, बल्कि धैर्य और देखभाल से भी मिलती है।"
+                },
+                {
+                    "scene": 4,
+                    "duration": 7,
+                    "visual": "किसान हरे-भरे खेत के सामने मुस्कुराता है।",
+                    "audio": "क्योंकि किसान के लिए हर सुबह एक नई उम्मीद और हर बीज एक नया सपना होता है।"
+                }
+            ],
+            "voice": {
+                "type": "Narrator",
+                "gender": "Male",
+                "language": "Hindi",
+                "tone": "Warm, friendly and inspirational",
+                "speed": "Normal"
+            }
+        };
+
+        // --- Gradient Palettes for Scenes ---
+        const gradients = [
+            ['#0f172a', '#1e3a8a', '#0ea5e9'],
+            ['#064e3b', '#059669', '#f59e0b'],
+            ['#312e81', '#4f46e5', '#a855f7'],
+            ['#1e293b', '#0f766e', '#10b981'],
+            ['#451a03', '#b45309', '#f59e0b']
+        ];
+
+        // --- App State ---
+        let scenes = [];
+        let videoTitle = "एक नई सुबह";
+        let isPlaying = false;
+        let isRecording = false;
+        let voiceEnabled = true;
+        let animFrameId = null;
+        let startTime = 0;
+        let lastSpokenSceneIndex = -1;
+        let audioElement = null;
+        let audioCtx = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+
+        // --- DOM Elements ---
+        const canvas = document.getElementById('videoCanvas');
+        const ctx = canvas.getContext('2d');
+        const jsonInput = document.getElementById('jsonInput');
+        const loadJsonBtn = document.getElementById('loadJsonBtn');
+        const toggleVoiceBtn = document.getElementById('toggleVoiceBtn');
+        const aspectRatioSelect = document.getElementById('aspectRatio');
+        const animStyleSelect = document.getElementById('animStyle');
+        const characterSelect = document.getElementById('characterSelect');
+        const audioUpload = document.getElementById('audioUpload');
+        const playPreviewBtn = document.getElementById('playPreviewBtn');
+        const stopPreviewBtn = document.getElementById('stopPreviewBtn');
+        const exportVideoBtn = document.getElementById('exportVideoBtn');
+        const addSceneBtn = document.getElementById('addSceneBtn');
+        const scenesContainer = document.getElementById('scenesContainer');
+        const sceneCountEl = document.getElementById('sceneCount');
+        const videoTitleDisplay = document.getElementById('videoTitleDisplay');
+        const timeDisplay = document.getElementById('timeDisplay');
+        const recordingBadge = document.getElementById('recordingBadge');
+        const statusBanner = document.getElementById('statusBanner');
+        const statusMessage = document.getElementById('statusMessage');
+
+        // --- Helper: Show Non-Blocking Status Message ---
+        function showStatus(msg, type = 'info') {
+            statusBanner.classList.remove('hidden');
+            statusMessage.textContent = msg;
+            statusMessage.className = 'px-4 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between border ';
+            if (type === 'error') {
+                statusMessage.className += 'bg-rose-500/10 border-rose-500/30 text-rose-300';
+            } else if (type === 'success') {
+                statusMessage.className += 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300';
+            } else {
+                statusMessage.className += 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300';
+            }
+            setTimeout(() => statusBanner.classList.add('hidden'), 4500);
+        }
+
+        // --- Canvas Resolution Setup ---
+        function updateCanvasSize() {
+            const ratio = aspectRatioSelect.value;
+            if (ratio === '9:16') {
+                canvas.width = 720;
+                canvas.height = 1280;
+            } else if (ratio === '16:9') {
+                canvas.width = 1280;
+                canvas.height = 720;
+            } else {
+                canvas.width = 1080;
+                canvas.height = 1080;
+            }
+            if (!isPlaying && !isRecording) drawFrame(0);
+        }
+
+        // --- Load JSON into Studio ---
+        function loadFromJSON() {
+            try {
+                const parsed = JSON.parse(jsonInput.value);
+                if (!parsed.scenes || !Array.isArray(parsed.scenes) || parsed.scenes.length === 0) {
+                    throw new Error("JSON must contain a non-empty 'scenes' array.");
+                }
+
+                videoTitle = parsed.title || (parsed.video && parsed.video.title) || "My Video";
+                videoTitleDisplay.textContent = videoTitle;
+
+                // Auto-detect aspect ratio from width/height
+                if (parsed.video && parsed.video.width && parsed.video.height) {
+                    const w = parsed.video.width;
+                    const h = parsed.video.height;
+                    if (h > w) aspectRatioSelect.value = '9:16';
+                    else if (w > h) aspectRatioSelect.value = '16:9';
+                    else aspectRatioSelect.value = '1:1';
+                }
+
+                scenes = parsed.scenes.map((s, idx) => ({
+                    id: Date.now() + idx,
+                    text: s.visual || `Scene ${idx + 1}`,
+                    subtext: s.audio || "",
+                    duration: Math.max(1, Number(s.duration) || 5),
+                    gradient: gradients[idx % gradients.length],
+                    image: null
+                }));
+
+                updateCanvasSize();
+                renderSceneCards();
+                drawFrame(0);
+                showStatus(`Successfully loaded ${scenes.length} scenes from JSON!`, 'success');
+            } catch (err) {
+                showStatus("Invalid JSON: " + err.message, 'error');
+            }
+        }
+
+        // --- Render Scene Editor Cards ---
+        function renderSceneCards() {
+            sceneCountEl.textContent = scenes.length;
+            scenesContainer.innerHTML = '';
+            const totalDuration = getTotalDuration();
+            timeDisplay.textContent = `0.0s / ${totalDuration.toFixed(1)}s`;
+
+            scenes.forEach((scene, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col gap-2';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-indigo-400">Scene ${index + 1}</span>
+                        <div class="flex items-center gap-2">
+                            <label class="text-[11px] text-slate-400">Sec:</label>
+                            <input type="number" min="1" max="30" value="${scene.duration}" data-idx="${index}" class="scene-dur w-14 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-xs text-white">
+                            <button data-idx="${index}" class="scene-del text-xs text-rose-400 hover:text-rose-300 px-1.5 py-0.5">✕</button>
+                        </div>
+                    </div>
+                    <input type="text" value="${scene.text.replace(/"/g, '&quot;')}" data-idx="${index}" placeholder="Visual Description" class="scene-text w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    <textarea rows="2" data-idx="${index}" placeholder="Narration / Subtitle" class="scene-subtext w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500">${scene.subtext}</textarea>
+                    <input type="file" accept="image/*" data-idx="${index}" class="scene-img text-[11px] text-slate-400 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-slate-800 file:text-slate-300 cursor-pointer">
+                `;
+                scenesContainer.appendChild(card);
+            });
+
+            // Attach input listeners
+            scenesContainer.querySelectorAll('.scene-dur').forEach(el => {
+                el.addEventListener('change', (e) => {
+                    const idx = e.target.dataset.idx;
+                    scenes[idx].duration = Math.max(1, Number(e.target.value) || 3);
+                    timeDisplay.textContent = `0.0s / ${getTotalDuration().toFixed(1)}s`;
+                });
+            });
+            scenesContainer.querySelectorAll('.scene-text').forEach(el => {
+                el.addEventListener('input', (e) => {
+                    scenes[e.target.dataset.idx].text = e.target.value;
+                    if (!isPlaying && !isRecording) drawFrame(0);
+                });
+            });
+            scenesContainer.querySelectorAll('.scene-subtext').forEach(el => {
+                el.addEventListener('input', (e) => {
+                    scenes[e.target.dataset.idx].subtext = e.target.value;
+                    if (!isPlaying && !isRecording) drawFrame(0);
+                });
+            });
+            scenesContainer.querySelectorAll('.scene-del').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    if (scenes.length <= 1) return showStatus("At least 1 scene is required.", 'error');
+                    scenes.splice(e.target.dataset.idx, 1);
+                    renderSceneCards();
+                    drawFrame(0);
+                });
+            });
+            scenesContainer.querySelectorAll('.scene-img').forEach(el => {
+                el.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const idx = e.target.dataset.idx;
+                    const img = new Image();
+                    img.onload = () => {
+                        scenes[idx].image = img;
+                        if (!isPlaying && !isRecording) drawFrame(0);
+                    };
+                    img.src = URL.createObjectURL(file);
+                });
+            });
+        }
+
+        function getTotalDuration() {
+            return scenes.reduce((sum, s) => sum + s.duration, 0);
+        }
+
+        // --- Hindi Voice Narration Helper ---
+        function speakHindi(text) {
+            if (!voiceEnabled || !('speechSynthesis' in window) || !text) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'hi-IN';
+            utter.rate = 0.95;
+            window.speechSynthesis.speak(utter);
+        }
+
+        // --- Wrap Text Nicely on Canvas ---
+        function drawWrappedText(text, x, y, maxWidth, lineHeight) {
+            const words = text.split(' ');
+            let line = '';
+            const lines = [];
+            for (let n = 0; n < words.length; n++) {
+                const testLine = line + words[n] + ' ';
+                if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+                    lines.push(line);
+                    line = words[n] + ' ';
+                } else {
+                    line = testLine;
+                }
+            }
+            lines.push(line);
+            const startY = y - ((lines.length - 1) * lineHeight) / 2;
+            for (let i = 0; i < lines.length; i++) {
+                ctx.fillText(lines[i].trim(), x, startY + (i * lineHeight));
+            }
+        }
+
+        // --- Draw Animated Talking Character on Canvas ---
+        function drawAnimatedCharacter(elapsed, isSpeaking) {
+            const type = characterSelect.value;
+            if (type === 'none') return;
+
+            const isVertical = canvas.height > canvas.width;
+            const scale = isVertical ? canvas.width / 720 : canvas.height / 720;
+            const x = canvas.width * 0.5;
+            const baseY = isVertical ? canvas.height * 0.78 : canvas.height * 0.80;
+
+            const bob = Math.sin(elapsed * 4) * 6 * scale;
+            const armWave = Math.sin(elapsed * 5) * 0.25;
+            const blink = (elapsed % 3.5) > 3.35;
+            const mouthOpen = isSpeaking ? Math.abs(Math.sin(elapsed * 14)) * 10 * scale : 2 * scale;
+
+            ctx.save();
+            ctx.translate(x, baseY + bob);
+            ctx.scale(scale, scale);
+
+            // Ground shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath();
+            ctx.ellipse(0, 75, 58, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (type === 'farmer') {
+                // Body (Kurta)
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.roundRect(-38, -20, 76, 85, 24);
+                ctx.fill();
+
+                // Green Gamchha / Scarf
+                ctx.fillStyle = '#16a34a';
+                ctx.beginPath();
+                ctx.roundRect(-32, -22, 64, 18, 8);
+                ctx.fill();
+                ctx.fillRect(14, -10, 14, 48);
+
+                // Waving Right Arm
+                ctx.save();
+                ctx.translate(38, -5);
+                ctx.rotate(-0.4 + armWave);
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.roundRect(0, -10, 42, 20, 10);
+                ctx.fill();
+                ctx.fillStyle = '#d9a066';
+                ctx.beginPath();
+                ctx.arc(46, 0, 11, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Left Arm
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.roundRect(-56, -8, 22, 52, 11);
+                ctx.fill();
+
+                // Head
+                ctx.fillStyle = '#d9a066';
+                ctx.beginPath();
+                ctx.arc(0, -58, 42, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Turban (Pagdi)
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.ellipse(0, -86, 46, 24, 0, Math.PI, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#d97706';
+                ctx.beginPath();
+                ctx.roundRect(-45, -88, 90, 16, 8);
+                ctx.fill();
+
+                // Eyes
+                ctx.fillStyle = '#0f172a';
+                if (blink) {
+                    ctx.fillRect(-22, -62, 14, 3);
+                    ctx.fillRect(8, -62, 14, 3);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(-15, -60, 5.5, 0, Math.PI * 2);
+                    ctx.arc(15, -60, 5.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Mustache
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.ellipse(-9, -43, 11, 4.5, -0.2, 0, Math.PI * 2);
+                ctx.ellipse(9, -43, 11, 4.5, 0.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Talking Mouth
+                ctx.fillStyle = '#7f1d1d';
+                ctx.beginPath();
+                ctx.ellipse(0, -34, 11, Math.max(3, mouthOpen), 0, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (type === 'bot') {
+                // Cute AI Bot Body
+                ctx.fillStyle = '#6366f1';
+                ctx.beginPath();
+                ctx.roundRect(-40, -18, 80, 76, 22);
+                ctx.fill();
+
+                // Glowing Chest Core
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(0, 18, 12, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Waving Arm
+                ctx.save();
+                ctx.translate(40, -2);
+                ctx.rotate(-0.5 + armWave);
+                ctx.fillStyle = '#4f46e5';
+                ctx.beginPath();
+                ctx.roundRect(0, -8, 38, 16, 8);
+                ctx.fill();
+                ctx.restore();
+
+                // Head
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.roundRect(-46, -98, 92, 74, 24);
+                ctx.fill();
+
+                // Antenna
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(0, -98);
+                ctx.lineTo(0, -118);
+                ctx.stroke();
+                ctx.fillStyle = '#f43f5e';
+                ctx.beginPath();
+                ctx.arc(0, -122, 7, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Screen Face
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.roundRect(-36, -86, 72, 50, 14);
+                ctx.fill();
+
+                // Glowing Eyes
+                ctx.fillStyle = '#38bdf8';
+                if (blink) {
+                    ctx.fillRect(-24, -66, 16, 3);
+                    ctx.fillRect(8, -66, 16, 3);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(-16, -64, 6.5, 0, Math.PI * 2);
+                    ctx.arc(16, -64, 6.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Talking Sound Bar Mouth
+                ctx.fillStyle = '#34d399';
+                ctx.beginPath();
+                ctx.roundRect(-14, -50, 28, Math.max(4, mouthOpen * 1.1), 4);
+                ctx.fill();
+            } else {
+                // Narrator Boy
+                ctx.fillStyle = '#3b82f6';
+                ctx.beginPath();
+                ctx.roundRect(-36, -20, 72, 82, 22);
+                ctx.fill();
+
+                // Waving Arm
+                ctx.save();
+                ctx.translate(36, -5);
+                ctx.rotate(-0.4 + armWave);
+                ctx.fillStyle = '#3b82f6';
+                ctx.beginPath();
+                ctx.roundRect(0, -10, 40, 20, 10);
+                ctx.fill();
+                ctx.fillStyle = '#f1c27d';
+                ctx.beginPath();
+                ctx.arc(44, 0, 10, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Head
+                ctx.fillStyle = '#f1c27d';
+                ctx.beginPath();
+                ctx.arc(0, -58, 40, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Hair
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.arc(0, -68, 41, Math.PI, Math.PI * 2);
+                ctx.fill();
+
+                // Eyes
+                ctx.fillStyle = '#0f172a';
+                if (blink) {
+                    ctx.fillRect(-20, -60, 12, 3);
+                    ctx.fillRect(8, -60, 12, 3);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(-14, -58, 5, 0, Math.PI * 2);
+                    ctx.arc(14, -58, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Talking Mouth
+                ctx.fillStyle = '#991b1b';
+                ctx.beginPath();
+                ctx.ellipse(0, -39, 10, Math.max(3, mouthOpen), 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        // --- Core Canvas Frame Renderer ---
+        function drawFrame(elapsedSeconds) {
+            if (scenes.length === 0) return;
+
+            let acc = 0;
+            let activeScene = scenes[scenes.length - 1];
+            let activeIndex = scenes.length - 1;
+            let sceneProgress = 0;
+
+            for (let i = 0; i < scenes.length; i++) {
+                if (elapsedSeconds >= acc && elapsedSeconds < acc + scenes[i].duration) {
+                    activeScene = scenes[i];
+                    activeIndex = i;
+                    sceneProgress = (elapsedSeconds - acc) / scenes[i].duration;
+                    break;
+                }
+                acc += scenes[i].duration;
+            }
+
+            // Trigger Hindi voice preview on scene change
+            if (isPlaying && !isRecording && activeIndex !== lastSpokenSceneIndex) {
+                lastSpokenSceneIndex = activeIndex;
+                speakHindi(activeScene.subtext);
+            }
+
+            const w = canvas.width;
+            const h = canvas.height;
+            const anim = animStyleSelect.value;
+
+            // Background Gradient
+            const grad = ctx.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, activeScene.gradient[0]);
+            grad.addColorStop(0.5, activeScene.gradient[1]);
+            grad.addColorStop(1, activeScene.gradient[2]);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Uploaded Scene Image (if any) with Ken Burns Zoom
+            if (activeScene.image) {
+                ctx.save();
+                const zoom = anim === 'zoom' ? 1 + sceneProgress * 0.12 : 1.02;
+                ctx.translate(w / 2, h / 2);
+                ctx.scale(zoom, zoom);
+                const imgAspect = activeScene.image.width / activeScene.image.height;
+                const canvasAspect = w / h;
+                let drawW, drawH;
+                if (imgAspect > canvasAspect) {
+                    drawH = h;
+                    drawW = h * imgAspect;
+                } else {
+                    drawW = w;
+                    drawH = w / imgAspect;
+                }
+                ctx.globalAlpha = 0.65;
+                ctx.drawImage(activeScene.image, -drawW / 2, -drawH / 2, drawW, drawH);
+                ctx.restore();
+            }
+
+            // Subtle dark overlay for readable text
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.fillRect(0, 0, w, h);
+
+            // Text Animation
+            ctx.save();
+            const fadeAlpha = anim === 'fade' ? Math.min(1, sceneProgress * 3) : 1;
+            const slideOffset = anim === 'slide' ? Math.max(0, (1 - sceneProgress * 4) * 50) : 0;
+            ctx.globalAlpha = fadeAlpha;
+            ctx.translate(0, slideOffset);
+
+            // Top Title Badge
+            ctx.fillStyle = 'rgba(255,255,255,0.15)';
+            ctx.beginPath();
+            ctx.roundRect(w / 2 - 140, 48, 280, 46, 23);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `600 ${Math.round(w * 0.032)}px "Noto Sans Devanagari", "Inter", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(videoTitle, w / 2, 71);
+
+            // Visual Description Text
+            ctx.fillStyle = '#f8fafc';
+            const mainFontSize = Math.round(w * 0.048);
+            ctx.font = `700 ${mainFontSize}px "Noto Sans Devanagari", "Inter", sans-serif`;
+            drawWrappedText(activeScene.text, w / 2, h * 0.25, w * 0.84, mainFontSize * 1.45);
+
+            // Subtitle / Narration Card
+            if (activeScene.subtext) {
+                const subFontSize = Math.round(w * 0.035);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+                ctx.beginPath();
+                ctx.roundRect(w * 0.08, h * 0.37, w * 0.84, h * 0.16, 20);
+                ctx.fill();
+                ctx.fillStyle = '#fde68a';
+                ctx.font = `500 ${subFontSize}px "Noto Sans Devanagari", "Inter", sans-serif`;
+                drawWrappedText(activeScene.subtext, w / 2, h * 0.45, w * 0.76, subFontSize * 1.5);
+            }
+
+            ctx.restore();
+
+            // Draw Animated Character
+            drawAnimatedCharacter(elapsedSeconds, activeScene.subtext ? true : false);
+
+            // Bottom Progress Bar
+            const totalDur = getTotalDuration();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.fillRect(0, h - 10, w, 10);
+            ctx.fillStyle = '#818cf8';
+            ctx.fillRect(0, h - 10, w * Math.min(1, elapsedSeconds / totalDur), 10);
+
+            timeDisplay.textContent = `${Math.min(elapsedSeconds, totalDur).toFixed(1)}s / ${totalDur.toFixed(1)}s`;
+        }
+
+        // --- Animation Loop ---
+        function animateLoop(timestamp) {
+            if (!startTime) startTime = timestamp;
+            const elapsed = (timestamp - startTime) / 1000;
+            const totalDur = getTotalDuration();
+
+            drawFrame(elapsed);
+
+            if (elapsed >= totalDur) {
+                if (isRecording && mediaRecorder && mediaRecorder.state === 'recording') {
+                    mediaRecorder.stop();
+                }
+                stopAll();
+                return;
+            }
+            animFrameId = requestAnimationFrame(animateLoop);
+        }
+
+        function stopAll() {
+            isPlaying = false;
+            isRecording = false;
+            lastSpokenSceneIndex = -1;
+            recordingBadge.classList.add('hidden');
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            if (audioElement) {
+                audioElement.pause();
+                audioElement.currentTime = 0;
+            }
+        }
+
+        // --- Export & Download Video (.webm) ---
+        async function exportVideo() {
+            if (scenes.length === 0) return showStatus("No scenes to export!", 'error');
+            stopAll();
+
+            try {
+                isRecording = true;
+                recordingBadge.classList.remove('hidden');
+                showStatus("Recording video in browser... Please wait until playback finishes.", 'info');
+
+                const canvasStream = canvas.captureStream(30);
+                let finalStream = canvasStream;
+
+                // Mix uploaded background music if present
+                if (audioElement) {
+                    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const source = audioCtx.createMediaElementSource(audioElement);
+                    const dest = audioCtx.createMediaStreamDestination();
+                    source.connect(dest);
+                    source.connect(audioCtx.destination);
+                    finalStream = new MediaStream([
+                        ...canvasStream.getVideoTracks(),
+                        ...dest.stream.getAudioTracks()
+                    ]);
+                    audioElement.play();
+                }
+
+                recordedChunks = [];
+                const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+                    ? 'video/webm;codecs=vp9'
+                    : 'video/webm';
+
+                mediaRecorder = new MediaRecorder(finalStream, { mimeType });
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data.size > 0) recordedChunks.push(e.data);
+                };
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${videoTitle.replace(/\s+/g, '_') || 'ai-video'}.webm`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                    showStatus("Video downloaded successfully!", 'success');
+                };
+
+                mediaRecorder.start();
+                startTime = 0;
+                animFrameId = requestAnimationFrame(animateLoop);
+            } catch (err) {
+                stopAll();
+                showStatus("Export error: " + err.message, 'error');
+            }
+        }
+
+        // --- Event Listeners ---
+        loadJsonBtn.addEventListener('click', loadFromJSON);
+        toggleVoiceBtn.addEventListener('click', () => {
+            voiceEnabled = !voiceEnabled;
+            toggleVoiceBtn.textContent = `Voice Preview: ${voiceEnabled ? 'ON' : 'OFF'}`;
+            toggleVoiceBtn.className = voiceEnabled
+                ? 'text-xs px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-medium transition'
+                : 'text-xs px-2.5 py-1 rounded-md bg-slate-800 text-slate-400 border border-slate-700 font-medium transition';
+            if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        });
+
+        audioUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            audioElement = new Audio(URL.createObjectURL(file));
+            audioElement.loop = true;
+            showStatus("Background music loaded!", 'success');
+        });
+
+        addSceneBtn.addEventListener('click', () => {
+            scenes.push({
+                id: Date.now(),
+                text: `नया दृश्य ${scenes.length + 1}`,
+                subtext: "यहाँ अपनी कहानी की लाइन लिखें...",
+                duration: 5,
+                gradient: gradients[scenes.length % gradients.length],
+                image: null
+            });
+            renderSceneCards();
+            drawFrame(0);
+        });
+
+        playPreviewBtn.addEventListener('click', () => {
+            stopAll();
+            isPlaying = true;
+            startTime = 0;
+            if (audioElement) audioElement.play();
+            animFrameId = requestAnimationFrame(animateLoop);
+        });
+
+        stopPreviewBtn.addEventListener('click', stopAll);
+        exportVideoBtn.addEventListener('click', exportVideo);
+        aspectRatioSelect.addEventListener('change', updateCanvasSize);
+        characterSelect.addEventListener('change', () => {
+            if (!isPlaying && !isRecording) drawFrame(0);
+        });
+
+        // --- Initialize Studio on Load ---
+        window.onload = function () {
+            jsonInput.value = JSON.stringify(defaultJSON, null, 2);
+            loadFromJSON();
+        };
+    </script>
+</body>
+</html>
