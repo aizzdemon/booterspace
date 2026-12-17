@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BooterSpace · Code Animation Prototype</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--line:#26344d;--muted:#9aabc4;--text:#eef4ff;--accent:#8b7cff;--green:#52d6a0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}
+header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center;background:#0e1527;position:sticky;top:0;z-index:2}
+h1{font-size:17px;margin:0}header p{margin:2px 0 0;color:var(--muted);font-size:12px}.tag{border:1px solid #315d50;color:#8be6c1;border-radius:20px;padding:5px 10px;font-size:11px}
+main{max-width:1200px;margin:auto;padding:20px;display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}.panel h2{font-size:13px;margin:0 0 10px}
+textarea{width:100%;min-height:330px;resize:vertical;background:#090f1d;color:#b8f3d8;border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.55 ui-monospace,monospace}
+button{border:1px solid var(--line);background:#202c45;color:var(--text);padding:9px 12px;border-radius:9px;cursor:pointer;font-weight:600}button.primary{background:#6958ed;border-color:#8174ff}button:hover{filter:brightness(1.12)}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.hint{font-size:12px;color:var(--muted);margin:10px 0}.status{min-height:22px;font-size:12px;color:var(--green);margin-top:8px}
+.stage-wrap{display:flex;justify-content:center;align-items:center;background:#080d18;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:560px}
+canvas{height:min(72vh,760px);max-width:100%;width:auto;aspect-ratio:9/16;border-radius:8px;background:#9bd4f2}
+.stage-tools{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;color:var(--muted);font-size:12px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.legend span{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:4px 8px;border-radius:20px}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:12px}.stage-wrap{min-height:0}canvas{height:min(70vh,650px)}header{padding:14px}}
+</style>
+</head>
+<body>
+<header><div><h1>BooterSpace · Code-Based 2D Animation Lab</h1><p>Flat vector character rig · Canvas rendering · JSON-controlled motion</p></div><span class="tag">PROTOTYPE 01</span></header>
+<main>
+<section class="panel">
+<h2>Story JSON</h2>
+<textarea id="json">{
+  "video": {"title":"A Farmer's Morning","orientation":"9:16","fps":30},
+  "scenes": [
+    {
+      "title":"A New Morning",
+      "duration":5,
+      "background":"farm-morning",
+      "characters":[
+        {"asset":"farmer","action":"walk","position":"center","direction":"right"}
+      ],
+      "narration":"A farmer walks into his field on a beautiful morning."
+    },
+    {
+      "title":"A Friendly Hello",
+      "duration":4,
+      "background":"farm-morning",
+      "characters":[
+        {"asset":"farmer","action":"wave","position":"center","expression":"happy"}
+      ],
+      "narration":"He smiles and waves hello."
+    },
+    {
+      "title":"Time to Work",
+      "duration":5,
+      "background":"farm-field",
+      "characters":[
+        {"asset":"farmer","action":"dig","position":"center"}
+      ],
+      "narration":"Now it is time to work on the land."
+    }
+  ]
+}</textarea>
+<div class="actions"><button class="primary" id="build">Build from JSON</button><button id="play">▶ Play</button><button id="pause">Pause</button><button id="restart">Restart</button></div>
+<div class="status" id="status">Ready · Edit the JSON and select Build from JSON.</div>
+<p class="hint">Supported actions in this prototype: idle, walk, run, wave, jump, sit, talk, dig. This is an early rig test, not the final full Studio.</p>
+<h2 style="margin-top:18px">Animation parts</h2>
+<div class="legend"><span>Procedural farmer</span><span>Joint-based limbs</span><span>Vector farm scene</span><span>JSON scene timing</span></div>
+</section>
+<section class="panel">
+<div class="stage-tools"><strong id="sceneTitle">A New Morning</strong><span id="clock">00:00 / 00:14</span></div>
+<div class="stage-wrap"><canvas id="stage" width="540" height="960"></canvas></div>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),canvas=$("stage"),ctx=canvas.getContext("2d");
+let project=null,total=0,playhead=0,playing=false,last=0,raf=0;
+const TAU=Math.PI*2;
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function rounded(x,y,w,h,r,fill,stroke="#26364b",lw=3){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.lineWidth=lw;ctx.strokeStyle=stroke;ctx.stroke()}}
+function line(x1,y1,x2,y2,color,width){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";ctx.stroke()}
+function circle(x,y,r,fill,stroke="#27364b",lw=2){ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.lineWidth=lw;ctx.strokeStyle=stroke;ctx.stroke()}}
+function ellipse(x,y,rx,ry,fill){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);ctx.fillStyle=fill;ctx.fill()}
+function cloud(x,y,s){ctx.fillStyle="#f5fbff";ctx.beginPath();ctx.arc(x,y,s*.34,0,TAU);ctx.arc(x+s*.32,y-s*.12,s*.42,0,TAU);ctx.arc(x+s*.68,y,s*.31,0,TAU);ctx.fill()}
+function drawBackground(name,t){
+ const night=name.includes("night"),sunset=name.includes("sunset"),field=name.includes("field");
+ const g=ctx.createLinearGradient(0,0,0,960);g.addColorStop(0,night?"#26365d":sunset?"#e9a17e":"#8bd0f2");g.addColorStop(.62,"#d8edcf");g.addColorStop(1,field?"#6c9d4c":"#8cbd68");ctx.fillStyle=g;ctx.fillRect(0,0,540,960);
+ circle(420,145,night?35:48,night?"#fff0b5":"#ffe28a",null,0);
+ cloud(95+Math.sin(t*.12)*13,175,82);cloud(300-Math.sin(t*.1)*10,245,58);
+ ellipse(80,625,300,170,"#9fc77e");ellipse(465,650,330,190,"#79ae68");
+ if(field){for(let i=0;i<8;i++){line(270+i*27,650,70+i*68,960,"#648e4e",5)}}
+ // distant trees
+ for(let i=0;i<5;i++){let x=30+i*120;rounded(x+15,545,18,90,7,"#805b3d");circle(x+24,535,48,"#4e955c",null,0);circle(x-2,555,29,"#5ca766",null,0);circle(x+49,560,31,"#438a55",null,0)}
+ // barn in the distance
+ rounded(365,510,112,88,5,"#c96d52","#874b3c",3);
+ ctx.beginPath();ctx.moveTo(352,515);ctx.lineTo(420,465);ctx.lineTo(490,515);ctx.closePath();ctx.fillStyle="#9e5145";ctx.fill();
+ rounded(404,542,34,56,3,"#78483e","#633d37",2);
+ // foreground ground
+ ctx.fillStyle="#79a94f";ctx.fillRect(0,700,540,260);
+ for(let i=0;i<30;i++){let x=(i*83)%540,y=730+(i*47)%220;line(x,y,x-4,y-11,"#a6cb70",2)}
+}
+function limb(ax,ay,len1,len2,a1,a2,color,width){const ex=ax+Math.sin(a1)*len1,ey=ay+Math.cos(a1)*len1,kx=ex+Math.sin(a1+a2)*len2,ky=ey+Math.cos(a1+a2)*len2;line(ax,ay,ex,ey,color,width);circle(ex,ey,width*.34,"#e8a46f");line(ex,ey,kx,ky,color,width*.78);circle(kx,ky,5,"#e8a46f");return {x:kx,y:ky}}
+function drawFarmer(x,ground,scale,action,t,expression,direction){
+ ctx.save();ctx.translate(x,ground);ctx.scale(scale*(direction==="left"?-1:1),scale);
+ const walk=Math.sin(t*7),run=Math.sin(t*12),wave=Math.sin(t*7);
+ let bob=0,lh=0,rh=0,ls=0,rs=0,le=0,re=0,torso=0,head=0,legSpread=0;
+ if(action==="walk"){lh=walk*.48;rh=-walk*.48;ls=-walk*.34;rs=walk*.34;bob=Math.abs(walk)*4}
+ if(action==="run"){lh=run*.82;rh=-run*.82;ls=-run*.65;rs=run*.65;bob=Math.abs(run)*8}
+ if(action==="wave"){rs=-2.15+wave*.18;re=-.35+Math.sin(t*14)*.25}
+ if(action==="jump"){bob=Math.abs(Math.sin(t*4))*35;lh=-.45;rh=.45;ls=-.4;rs=.4}
+ if(action==="sit"){lh=-1.15;rh=1.15;torso=-.08}
+ if(action==="talk"){head=Math.sin(t*5)*.04;rs=-.3;re=-.5}
+ if(action==="dig"){torso=.18+Math.sin(t*5)*.08;ls=-.65;rs=-1.0+Math.sin(t*5)*.25;le=.9;re=.9}
+ ctx.translate(0,-bob);
+ // legs behind torso
+ const hipY=-102;
+ if(action==="sit"){
+  limb(-10,hipY,48,52,-1.25,.5,"#315f9c",18);limb(10,hipY,48,52,1.25,-.5,"#315f9c",18);
+ }else{
+  limb(-10,hipY,75,72,lh,Math.max(0,-lh)*.8,"#315f9c",19);
+  limb(10,hipY,75,72,rh,Math.max(0,-rh)*.8,"#315f9c",19);
+ }
+ // boots
+ rounded(-39,-7,36,17,6,"#594331");rounded(7,-7,38,17,6,"#594331");
+ // torso and shirt
+ ctx.save();ctx.translate(0,-165);ctx.rotate(torso);
+ rounded(-39,-2,78,82,19,"#3e9a72","#254e49",4);
+ rounded(-34,5,12,66,5,"#55b98b",null,0);
+ // shirt buttons
+ circle(0,17,3,"#f4d98b",null,0);circle(0,36,3,"#f4d98b",null,0);
+ ctx.restore();
+ // arms
+ const shoulderY=-204;
+ limb(-35,shoulderY,42,35,ls,le,"#e9b17e",15);
+ const hand=limb(35,shoulderY,42,35,rs,re,"#e9b17e",15);
+ // neck and head
+ rounded(-10,-218,20,25,7,"#d99a6c",null,0);
+ ctx.save();ctx.translate(0,-263);ctx.rotate(head);
+ circle(0,0,35,"#efbc8d","#684b3d",3);
+ // ears
+ circle(-34,3,8,"#e7aa7a",null,0);circle(34,3,8,"#e7aa7a",null,0);
+ // hair and beard
+ ctx.beginPath();ctx.arc(0,-4,36,Math.PI,TAU);ctx.lineTo(34,1);ctx.quadraticCurveTo(0,20,-34,1);ctx.fillStyle="#49382f";ctx.fill();
+ if(expression==="surprised"){ellipse(-12,-2,4,7,"#282d37");ellipse(12,-2,4,7,"#282d37")}else{line(-19,-5,-8,-5,"#302c2a",3);line(8,-5,19,-5,"#302c2a",3);circle(-13,2,3,"#252b32",null,0);circle(13,2,3,"#252b32",null,0)}
+ if(expression==="sad"){ctx.beginPath();ctx.arc(0,20,9,Math.PI,TAU);ctx.strokeStyle="#874a43";ctx.lineWidth=2.5;ctx.stroke()}else{ctx.beginPath();ctx.arc(0,12,10,.15,Math.PI-.15);ctx.strokeStyle="#874a43";ctx.lineWidth=2.5;ctx.stroke()}
+ // hat
+ ellipse(0,-28,47,10,"#d99b38");rounded(-28,-58,56,31,8,"#edb94f","#8d642f",3);rounded(-28,-38,56,7,3,"#b96d38",null,0);
+ ctx.restore();
+ ctx.restore();
+}
+function sceneAt(time){let elapsed=0;for(let i=0;i<project.scenes.length;i++){const s=project.scenes[i],d=Number(s.duration);if(time<elapsed+d||i===project.scenes.length-1)return {scene:s,index:i,local:time-elapsed,elapsed};elapsed+=d}return null}
+function draw(time){
+ if(!project)return;playhead=clamp(time,0,total);const found=sceneAt(playhead);if(!found)return;
+ const s=found.scene;drawBackground(String(s.background||"farm-morning"),playhead);
+ const chars=Array.isArray(s.characters)?s.characters:[];
+ chars.forEach((ch,i)=>{const positions={left:155,center:270,right:390};const x=Number.isFinite(Number(ch.x))?Number(ch.x):(positions[ch.position]||270);const scale=Number(ch.scale)||1;drawFarmer(x,790,scale,String(ch.action||"idle").toLowerCase(),found.local,String(ch.expression||"happy"),ch.direction||"right")});
+ // scene title and narration
+ ctx.fillStyle="rgba(20,37,54,.72)";ctx.beginPath();ctx.roundRect(24,24,492,58,12);ctx.fill();
+ ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold 25px system-ui";ctx.fillText(s.title||"Scene "+(found.index+1),270,61,460);
+ if(s.narration){ctx.fillStyle="rgba(20,37,54,.78)";ctx.beginPath();ctx.roundRect(24,850,492,82,12);ctx.fill();ctx.fillStyle="#fff";ctx.font="18px system-ui";ctx.fillText(s.narration,270,897,455)}
+ $("sceneTitle").textContent=(s.title||"Scene "+(found.index+1))+" · "+String(s.characters?.[0]?.action||"idle");
+ $("clock").textContent=fmt(playhead)+" / "+fmt(total);
+}
+function fmt(v){return "00:"+String(Math.floor(v)).padStart(2,"0")}
+function build(){try{const p=JSON.parse($("json").value);if(!p||!Array.isArray(p.scenes)||!p.scenes.length)throw Error("JSON must contain a non-empty scenes array.");p.scenes.forEach((s,i)=>{if(!(Number(s.duration)>0))throw Error("Scene "+(i+1)+" needs duration greater than zero.");if(s.characters&&!Array.isArray(s.characters))throw Error("Scene "+(i+1)+" characters must be an array.");});project=p;total=p.scenes.reduce((n,s)=>n+Number(s.duration),0);playhead=0;pause();draw(0);$("status").textContent="JSON loaded successfully · "+p.scenes.length+" scenes · "+total+" seconds."}catch(e){$("status").textContent="JSON error: "+e.message}}
+function pause(){playing=false;cancelAnimationFrame(raf)}
+function tick(ts){if(!playing)return;if(!last)last=ts;let dt=Math.min(.06,(ts-last)/1000);last=ts;if(playhead+dt>=total){draw(total);pause();return}draw(playhead+dt);raf=requestAnimationFrame(tick)}
+function play(){if(!project)build();if(!project)return;if(playhead>=total)draw(0);playing=true;last=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
+$("build").addEventListener("click",build);$("play").addEventListener("click",play);$("pause").addEventListener("click",pause);$("restart").addEventListener("click",()=>{pause();draw(0)});
+build();
+</script>
+</body>
+</html>
