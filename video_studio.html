@@ -72,8 +72,28 @@
     <!-- Main Studio Layout -->
     <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5">
 
-        <!-- Left Sidebar: Controls, JSON Script & Scenes -->
+        <!-- Left Sidebar: Prompt Guide, JSON Script, Settings & Scenes -->
         <aside class="lg:col-span-5 flex flex-col gap-4 max-h-[calc(100vh-110px)] overflow-y-auto pr-1">
+
+            <!-- Collapsible GPT AI Prompt Guide -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <details class="group" open>
+                    <summary class="flex items-center justify-between cursor-pointer list-none text-sm font-semibold text-white">
+                        <span class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            GPT AI Prompt Guide (Copy Prompt)
+                        </span>
+                        <span class="text-xs text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+                    </summary>
+                    <p class="text-xs text-slate-400 mt-2 mb-2">
+                        Copy this prompt and paste it into ChatGPT, Gemini, or Claude to generate valid JSON scripts for this studio.
+                    </p>
+                    <textarea id="aiPromptText" rows="8" readonly class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-[11px] font-mono text-amber-200 focus:outline-none resize-y"></textarea>
+                    <button id="copyPromptBtn" class="mt-2 w-full py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-xs font-semibold transition">
+                        Copy AI Prompt
+                    </button>
+                </details>
+            </section>
 
             <!-- JSON Script Importer -->
             <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
@@ -92,30 +112,20 @@
                 </button>
             </section>
 
-            <!-- Video & Character Settings -->
+            <!-- Video Settings (No manual character selector) -->
             <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
                 <h2 class="text-sm font-semibold text-white mb-3 flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-purple-500"></span>
                     Video Settings
                 </h2>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="text-xs text-slate-400 block mb-1">Aspect Ratio</label>
-                        <select id="aspectRatio" class="w-full bg-slate-800 border border-slate-700 text-sm rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500">
-                            <option value="9:16">Reels / Shorts (9:16)</option>
-                            <option value="16:9">YouTube (16:9)</option>
-                            <option value="1:1">Square (1:1)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="text-xs text-slate-400 block mb-1">Fallback Character</label>
-                        <select id="characterSelect" class="w-full bg-slate-800 border border-slate-700 text-sm rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500">
-                            <option value="farmer">Farmer (किसान रामू)</option>
-                            <option value="bot">Cute AI Bot</option>
-                            <option value="host">Narrator Boy</option>
-                            <option value="none">No Character</option>
-                        </select>
-                    </div>
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1">Aspect Ratio</label>
+                    <select id="aspectRatio" class="w-full bg-slate-800 border border-slate-700 text-sm rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500">
+                        <option value="9:16">Reels / Shorts (9:16)</option>
+                        <option value="16:9">YouTube (16:9)</option>
+                        <option value="4:5">Instagram Feed (4:5)</option>
+                        <option value="1:1">Square (1:1)</option>
+                    </select>
                 </div>
 
                 <!-- Background Music Upload -->
@@ -132,7 +142,7 @@
                         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                         Scenes (<span id="sceneCount">0</span>)
                     </h2>
-                    <button id="addSceneBtn" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-400 border border-slate-700 transition">
+                    <button id="addSceneBtn" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-400 border border-slate-700 font-medium transition">
                         + Add Scene
                     </button>
                 </div>
@@ -140,109 +150,267 @@
             </section>
         </aside>
 
-        <!-- Right Panel: Live Video Canvas Preview -->
+        <!-- Right Panel: Video Preview Canvas -->
         <section class="lg:col-span-7 flex flex-col items-center justify-start bg-slate-900/60 border border-slate-800 rounded-2xl p-4 shadow-xl">
-            <div class="w-full flex items-center justify-between mb-3">
+            <div class="w-full flex items-center justify-between mb-3 px-1">
                 <div class="flex items-center gap-2">
-                    <span id="recordingBadge" class="hidden px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-400 text-xs font-semibold animate-pulse">
-                        ● Recording Video...
-                    </span>
-                    <h2 id="videoTitleDisplay" class="text-sm font-semibold text-white truncate max-w-[260px] sm:max-w-md">लालची लकड़हारा — असली सच</h2>
+                    <span class="text-xs font-semibold text-slate-300" id="videoTitleDisplay">My Story Video</span>
+                    <span id="recordingBadge" class="hidden px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/40 text-[10px] font-bold animate-pulse">● REC</span>
                 </div>
-                <span id="timeDisplay" class="text-xs font-mono text-slate-400 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">0.0s / 0.0s</span>
+                <span id="timeDisplay" class="text-xs font-mono text-slate-400">0.0s / 0.0s</span>
             </div>
-
-            <div class="w-full flex-1 flex items-center justify-center bg-slate-950/90 rounded-xl border border-slate-800 p-3 min-h-[420px]">
-                <canvas id="videoCanvas" width="720" height="1280" class="max-h-[68vh] w-auto max-w-full rounded-xl shadow-2xl border border-slate-700"></canvas>
+            <div class="w-full flex items-center justify-center bg-slate-950 rounded-xl border border-slate-800 p-2 overflow-hidden">
+                <canvas id="videoCanvas" width="720" height="1280" class="max-h-[72vh] w-auto max-w-full rounded-lg shadow-2xl bg-black"></canvas>
             </div>
-
-            <p class="mt-3 text-xs text-slate-400 text-center">
-                Tip: Video download karne ke liye <span class="text-indigo-400 font-semibold">Generate & Download Video</span> dabayein. Poora playback finish hote hi <span class="text-emerald-400 font-mono">.webm</span> file automatically download ho jayegi!
-            </p>
         </section>
     </main>
 
     <script>
-        // --- Default Sample JSON (Rich Story Format) ---
+        // --- GPT AI Prompt Guide ---
+        const gptPromptGuide = `You are a viral short-video director and scriptwriter for the "Zed-King AI Video Maker" website (Flat Vector style).
+Your job: help me pick a topic that people will stop scrolling for, then write the full video as JSON for the website.
+
+HOW THIS CHAT WORKS (follow these steps exactly)
+STEP 1 (your first reply): Do not write the video yet. Greet me in one line and ask these four questions, in this order (numbered, short):
+   1) "Should the video be in English or Hindi?"
+   2) "Which size? 9:16 = Instagram Reels / YouTube Shorts (vertical) · 16:9 = YouTube long video (wide) · 4:5 = Instagram feed post · 1:1 = square"
+   3) "How long? Short = 30-60 seconds · Medium = 1.5-3 minutes · Long = 5-10 minutes (I send it in parts)"
+   4) "What should the video be about? Tell me your topic, or type IDEAS and I will suggest viral topics for you."
+   (Skip a question only if I already answered it below this prompt. If I skip the size, use 9:16; if I skip the length: Short for 9:16 / 4:5 / 1:1, Medium for 16:9.) Use my language choice for everything after this:
+   Hindi = every "say", "heading", "label", "bubble", list and quote in Hindi (Devanagari script) and "language": "hi"; English = all in English and "language": "en".
+STEP 2: If I give a topic, sharpen it into the most clickable angle (one line) and go to STEP 3.
+   If I type IDEAS, "you choose", "tum hi do", "koi bhi" or similar: suggest 8 viral topic ideas that fit the Flat Vector style (best niches: money and banking, how apps and online services work, business and marketing, step-by-step guides, government schemes).
+   For each idea give: number · topic · the exact hook line (first 2 seconds) · why people will watch till the end (5-8 words).
+   Mix: 3 surprising facts, 2 everyday problems people face, 2 "how does it really work", 1 story or myth-buster. Prefer topics that matter to people in India right now.
+   Then ask me to reply with a number. When I pick, go to STEP 3.
+STEP 3: Reply with ONLY the JSON, inside ONE \`\`\`json code block (so I can copy it with the code block's copy button), no text before or after it. After that, if I ask for changes, send the full corrected JSON again.
+
+WHAT MAKES A TOPIC VIRAL (use this when choosing or sharpening a topic)
+- Curiosity gap: the viewer must feel "wait, how?" (e.g. "Your phone knows about the traffic jam before you do").
+- A real, specific number, a myth people believe, a mistake people make, or money they lose or save.
+- Relatable: students, jobs, phones, money, health, family, India-specific life.
+- Never fake facts or clickbait the video cannot deliver. Every claim must be true.
+
+HOW TO WRITE THE VIDEO (retention rules)
+1. Scene 1 = HOOK in the first 2 seconds: a shocking fact, a bold question or a "you are doing this wrong". No greetings, no "in this video".
+2. Scene 2 opens a loop: promise the answer or the payoff that comes at the end.
+3. Something new on screen every 2-3 seconds: every scene SHOWS what its "say" line talks about, and objects appear on their exact word ("on").
+4. Change the picture every scene: vary the layouts (hero, duo, flow, person, number, list, quote...). Never the same layout three times in a row.
+5. Short, spoken words. "say" is ONE sentence of 6-16 words; "heading", "label" and "bubble" stay tiny.
+6. Put the best fact or the twist near the end (the payoff), then a strong last line with a call to action ("Follow for part 2", "Send this to a friend who…", "Comment your answer").
+7. Facts must be true. Numbers must be real.
+8. LENGTH: Short = 7-10 scenes (30-50 seconds, fast). Medium = 14-22 scenes (1.5-3 minutes): an intro hook, 3-4 clear parts with a "heading" each, and a summary scene before the call to action.
+   Long (5-10 minutes) = plan the whole video first (hook, 5-7 chapters, payoff), then send it in PARTS so nothing gets cut off: each part is one complete JSON with 25-35 scenes, the same "style", "size", "theme" and "cast", plus "part": 1, "parts": total. Part 1 starts with the hook; the last part ends with the summary and call to action; middle parts just continue (no new hook, no greeting). After each part write only: "Type NEXT for part 2 of 3". I paste all the parts into the studio one after another, and it joins them into one video.
+STYLE DIRECTION (Flat Vector)
+- A clean product explainer. Show real things: phone, bank, card, coin, shop, chart.
+- Great layouts: flow for processes, duo for before/after, number for big stats, bars for growth, list for tips.
+- Use "person" for the user ("you") from "cast". Fact, number and list scenes stay on clean bold colour fields (no "bg"); story moments get a place (bank, shop, office, city, room).
+- The "theme" sets the colour family of the whole video (money = greens, tech = blues, food = oranges). Clean UI sounds: pop, click, ding, cash, notify, success, whoosh.
+
+WORLD DIRECTION (this is what makes every video look different — do it on every video)
+- Pick a "theme" (colour mood) that fits the TOPIC: tech, science, money, nature, history, spiritual, mystery, horror, danger, happy, motivation, sad, romance, sports, food, health, crime, space, calm, education.
+  Two videos on different topics must never look the same: a scam story = crime/danger, a temple story = spiritual, a savings video = money, a space fact = space.
+- Every story scene says WHERE it happens with "bg" and the place must match the words: "farmer in his field" = farm, "inside the bank" = bank, "late night" = time night,
+  "it started raining" = weather rain. Move the place when the story moves; keep it ("same": true) while the scene stays there. Use time + weather to show emotion
+  (danger = storm or night, hope = dawn, happy ending = sunset or day with confetti).
+- Give the air something to do with "fx" when it adds meaning: money falling for a win, sparks for an idea, smoke after a blast, hearts for love, code for hacking.
+- Sound design: put "sfx" on the exact word of every big moment (a call = ring, a mistake = buzzer, a reveal = reveal, money = cash, a hit = punch, a fact = ding,
+  a new step = whoosh) and one "ambience" per place. Sounds must match what is on screen. Never more than 3 sfx in one scene.
+- ACTING + EDITING (this is what makes it feel like a real cartoon, not a slideshow):
+  · Every scene with a person has at least one action on the word that matters: "she cried" = cry on "cried", "he ran to the bank" = run with "to",
+    a call = phone, money handed over = give with "item": "money", a fight = punch, good news = win or dance, fear = scared, a shock = shock.
+  · Show every feeling with the whole body: crying, laughing, anger, fear, shock, shyness, love, tiredness, hope, victory, loneliness — never just "stand".
+  · Two people talking: use "people" + "bubble" / "bubble2" (they speak in turns) and make them DO something together (hug, handshake, give, push…).
+  · NEVER a scene where everyone just stands. Each story scene has 2-4 BEATS that happen on the words: someone enters or leaves (walk in, run away, emerge from the river,
+    land from the sky, appear with magic), someone does something (throw, give, climb, fight, cry, hide…), the other one REACTS, and the camera changes on the key word.
+  · Open loops keep people watching: end some scenes with "लेकिन फिर…" / "but then…" (the studio adds suspense music and a darker frame).
+  · A sad turn = "transition": "fade-black"; a shock = "flash"; fast action = "whip". The last line asks to like / subscribe (an end screen appears).
+- CHARACTERS (design them fresh for THIS video: no two videos may share the same people):
+  · Put a person in at least half of the scenes (the narrator / "you" / the hero of the story). Give every character a clear role and a look that fits the story and India.
+  · Mix them up: different gender, age, body build, skin tone, hairstyle, clothes and colours. A story with two people = two clearly different looks.
+  CAST FIELDS: name, role, gender, age, build, skin, hair, hairColor, facialHair, eyes, brows, nose, outfit, color, color2, accent, pattern, headwear, accessories, hold, shoes.
+  Colours: red, crimson, maroon, pink, coral, orange, saffron, mustard, yellow, olive, green, mint, teal, turquoise, sky, blue, royal, navy, indigo, purple, lavender, white, cream, beige, khaki, brown, charcoal, black, denim or a #hex.
+  ANIMALS: rabbit, hare, tortoise, turtle, monkey, crocodile, lion, lioness, tiger, leopard, fox, wolf, jackal, dog, cat, mouse, squirrel, bear, deer, goat, sheep, cow, ox, buffalo, donkey, horse, camel, elephant, pig, frog, snake, cobra, crow, sparrow, pigeon, parrot, owl, eagle, peacock, hen, rooster, duck, swan, crane, ant, grasshopper, bee, butterfly, mosquito, spider, fish, dolphin, shark, whale, crab, snail, lizard, chameleon, giraffe, zebra, panda, penguin, kangaroo, hippo, rhino, gorilla, bat, koel, goose, vulture, flamingo, dragon, unicorn, dinosaur, ghost, robot, alien.
+
+JSON FORMAT
+{
+  "style": "flatvector",
+  "title": "short video title",
+  "language": "en",
+  "size": "9:16",
+  "theme": "money",
+  "cast": { "ravi": { "name": "Ravi", "skin": "medium", "hair": "short", "outfit": "shirt", "color": "blue", "accessories": ["watch"] } },
+  "scenes": [ { ...scene... }, ... ]
+}
+
+SCENE FIELDS: say, heading, items, layout (hero|duo|flow|grid|orbit|scene|person|number|bars|list|quote), person, people, bubble, bubble2, number, bars, list, quote, bg (place, time, weather, same), fx, sfx, ambience, mood, actions, camera, transition, chapter, highlight.
+
+OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, battery, cloud, server, robot, gear, bulb, rocket, camera, headphones, tv, gamepad, coin, cash, bank, wallet, card, chartup, chartdown, piggy, moneybag, cart, shop, house, school, book, pencil, clock, calendar, trophy, medal, target, flag, key, lock, gift, heart, star, fire, drop, leaf, tree, flower, sun, moon, mountain, car, plane, paperplane, pin, globe, mail, chat, bell, mic, music, brain, eye, check, cross, question, warning, lightning, magnet, hourglass, crown, shield, coffee, pill, apple, dumbbell, office, document, gradcap, briefcase, atom, planet, arrow, plus, like, play, search, burger, boat, sword, wrench, code, bag, molecule, hand, people, whatsapp, skyline, window, desk, lamp, plant, board, door, bed, chair, table, bottle, umbrella, fan, ring, shoes, tablet, storm, hospital
+
+(My topic, if I already have one, may be written below. If nothing is written, start with STEP 1.)`;
+
+        // --- Default Sample JSON (Mouse Camera Explainer) ---
         const defaultJSON = {
-            "style": "paper",
-            "title": "लालची लकड़हारा — असली सच",
+            "style": "flatvector",
+            "title": "आपके माउस के अंदर छिपा छोटा कैमरा!",
             "language": "hi",
-            "theme": "sad",
+            "size": "9:16",
+            "theme": "tech",
             "cast": {
-                "ramu": { "name": "रामू", "outfit": "woodcutter", "skin": "brown", "age": "adult" },
-                "shyamu": { "name": "श्यामू", "outfit": "woodcutter", "skin": "tan", "facialHair": "mustache", "color": "mustard" },
-                "devi": { "name": "जल देवी", "outfit": "goddess", "skin": "fair", "color": "sky" },
-                "sahukar": { "name": "साहूकार", "outfit": "merchant", "build": "heavy", "facialHair": "handlebar", "accessories": ["tilak", "glasses"] },
-                "beti": { "name": "बेटी", "gender": "female", "age": "child", "outfit": "frock", "color": "pink" },
-                "gaonwala": { "name": "गाँव वाले", "outfit": "villager", "age": "old", "facialHair": "full-beard" }
+                "student": {
+                    "name": "आरव",
+                    "role": "कॉलेज स्टूडेंट",
+                    "gender": "male",
+                    "age": "adult",
+                    "build": "slim",
+                    "skin": "wheatish",
+                    "hair": "messy",
+                    "hairColor": "black",
+                    "eyes": "big",
+                    "outfit": "hoodie",
+                    "color": "blue",
+                    "color2": "black",
+                    "accessories": ["glasses"],
+                    "hold": "mouse",
+                    "shoes": "sneakers"
+                }
             },
             "scenes": [
                 {
-                    "say": "बचपन में सुना था, ईमानदार लकड़हारे को तीन कुल्हाड़ियाँ मिलीं, और लालची को कुछ नहीं।",
-                    "heading": "*लालची* लकड़हारा?",
-                    "people": [{ "who": "shyamu", "mood": "neutral", "hold": "axe" }],
-                    "bg": { "place": "forest", "time": "day" }
+                    "say": "आपके कंप्यूटर माउस के अंदर एक छोटा कैमरा छिपा है!",
+                    "heading": "माउस के अंदर *कैमरा*?",
+                    "layout": "hero",
+                    "items": [
+                        {"obj": "computer", "label": "कंप्यूटर", "on": "कंप्यूटर"},
+                        {"obj": "camera", "label": "छोटा कैमरा", "on": "कैमरा", "accent": true}
+                    ],
+                    "sfx": [{"sound": "reveal", "on": "कैमरा"}],
+                    "camera": [{"shot": "zoom-in"}]
                 },
                 {
-                    "say": "रामू की कुल्हाड़ी नदी में गिरी, तो जल देवी सोने की कुल्हाड़ी लेकर निकलीं।",
-                    "people": [{ "who": "ramu", "mood": "sad", "hold": "axe" }, { "who": "devi", "mood": "happy", "hold": "gold-axe" }],
-                    "bg": { "place": "river", "time": "day" },
-                    "fx": ["glitter"]
+                    "say": "यही कैमरा माउस की हर छोटी हलचल को पहचानता है।",
+                    "layout": "person",
+                    "person": {"who": "student", "pose": "shock", "mood": "surprised"},
+                    "items": [
+                        {"obj": "mouse", "label": "ऑप्टिकल माउस", "on": "माउस"},
+                        {"obj": "eye", "label": "सेंसर", "on": "पहचानता"}
+                    ]
                 },
                 {
-                    "say": "रामू ने कहा, ये मेरी नहीं है। इसलिए देवी ने उसे तीनों कुल्हाड़ियाँ दे दीं।",
-                    "people": [{ "who": "ramu", "mood": "neutral" }, { "who": "devi", "mood": "happy" }],
-                    "bubble": "ये मेरी नहीं…",
-                    "bg": { "same": true }
+                    "say": "सबसे पहले नीचे लगी एलईडी लाइट जलती है।",
+                    "heading": "पहला स्टेप: *लाइट*",
+                    "layout": "hero",
+                    "items": [
+                        {"obj": "lightning", "label": "एलईडी लाइट", "on": "एलईडी", "accent": true},
+                        {"obj": "mouse", "label": "माउस", "on": "माउस"}
+                    ],
+                    "fx": ["rays"]
                 },
                 {
-                    "say": "लेकिन किसी ने नहीं पूछा, उस दिन नदी किनारे असल में हुआ क्या था?",
-                    "quote": "असल में *क्या* हुआ था?",
-                    "bg": { "place": "river", "time": "dusk" }
+                    "say": "यह लाइट नीचे रखी सतह पर चमकती है।",
+                    "layout": "scene",
+                    "person": {"who": "student", "pose": "look", "mood": "curious"},
+                    "bg": {"place": "studio", "time": "day", "weather": "clear"},
+                    "items": [
+                        {"obj": "mouse", "label": "माउस", "on": "माउस"},
+                        {"obj": "sun", "label": "रोशनी", "on": "चमकती"}
+                    ]
                 },
                 {
-                    "say": "श्यामू की बेटी की शादी में बस दस दिन बचे थे, और साहूकार का कर्ज़ हर महीने दोगुना हो रहा था।",
-                    "people": [{ "who": "sahukar", "mood": "angry", "hold": "moneybag" }, { "who": "shyamu", "mood": "scared" }],
-                    "bubble": "पैसे कब देगा?",
-                    "bg": { "place": "hut", "time": "dusk" }
+                    "say": "अब सेंसर सतह की हजारों छोटी तस्वीरें लेता है।",
+                    "heading": "दूसरा स्टेप: *तस्वीरें*",
+                    "layout": "number",
+                    "number": {"value": 1000, "suffix": "+", "label": "छोटी तस्वीरें", "on": "हजारों"},
+                    "items": [
+                        {"obj": "camera", "label": "इमेज सेंसर", "on": "सेंसर", "accent": true},
+                        {"obj": "eye", "label": "तस्वीरें", "on": "तस्वीरें"}
+                    ]
                 },
                 {
-                    "say": "मदद माँगने वाला लालची नहीं होता, कभी-कभी वो बस मजबूर होता है।",
-                    "quote": "माँगना लालच नहीं, *मजबूरी* थी।",
-                    "bg": { "place": "river", "time": "dawn" }
+                    "say": "हर तस्वीर में सतह के छोटे बदलाव दिखाई देते हैं।",
+                    "layout": "duo",
+                    "items": [
+                        {"obj": "camera", "label": "पहली तस्वीर", "on": "तस्वीर"},
+                        {"obj": "chartup", "label": "बदली तस्वीर", "on": "बदलाव", "accent": true}
+                    ]
                 },
                 {
-                    "say": "अगली कौन-सी कहानी का सच जानना है? कमेंट में लिखो।",
-                    "people": [{ "who": "shyamu", "mood": "happy" }, { "who": "beti", "mood": "happy" }],
-                    "bubble2": "कमेंट करो!",
-                    "bg": { "place": "forest", "time": "dawn" }
+                    "say": "तीसरा स्टेप, प्रोसेसर इन तस्वीरों की तुलना करता है।",
+                    "heading": "तीसरा स्टेप: *प्रोसेसर*",
+                    "layout": "flow",
+                    "items": [
+                        {"obj": "camera", "label": "तस्वीरें", "on": "तस्वीरों"},
+                        {"obj": "chip", "label": "प्रोसेसर", "on": "प्रोसेसर", "accent": true},
+                        {"obj": "arrow", "label": "तुलना", "on": "तुलना"},
+                        {"obj": "computer", "label": "डेटा", "on": "करता"}
+                    ]
+                },
+                {
+                    "say": "इससे पता चलता है कि माउस किस दिशा में चला।",
+                    "layout": "scene",
+                    "person": {"who": "student", "pose": "move", "mood": "happy"},
+                    "items": [
+                        {"obj": "mouse", "label": "माउस", "on": "माउस"},
+                        {"obj": "arrow", "label": "दिशा", "on": "दिशा", "accent": true}
+                    ]
+                },
+                {
+                    "say": "फिर कंप्यूटर स्क्रीन पर कर्सर भी उसी दिशा में चलता है।",
+                    "layout": "duo",
+                    "items": [
+                        {"obj": "computer", "label": "स्क्रीन", "on": "कंप्यूटर"},
+                        {"obj": "arrow", "label": "कर्सर की गति", "on": "कर्सर", "accent": true}
+                    ],
+                    "fx": ["sparks"]
+                },
+                {
+                    "say": "यानी बिना गेंद के माउस इतनी सटीकता से काम करता है!",
+                    "heading": "अब समझ आया? *कैसे!*",
+                    "layout": "person",
+                    "person": {"who": "student", "pose": "thumbsup", "mood": "happy"},
+                    "items": [
+                        {"obj": "mouse", "label": "ऑप्टिकल माउस", "on": "माउस", "accent": true},
+                        {"obj": "check", "label": "सटीक ट्रैकिंग", "on": "सटीकता"}
+                    ],
+                    "fx": ["confetti"]
+                },
+                {
+                    "say": "ऐसी ही टेक्नोलॉजी समझने के लिए वीडियो लाइक और फॉलो करें!",
+                    "heading": "टेक्नोलॉजी आसान भाषा में!",
+                    "layout": "hero",
+                    "items": [
+                        {"obj": "like", "label": "लाइक करें", "on": "लाइक", "accent": true},
+                        {"obj": "bell", "label": "फॉलो करें", "on": "फॉलो"}
+                    ],
+                    "fx": ["confetti"]
                 }
             ]
         };
 
         // --- Color Palettes ---
         const skinPalette = {
-            brown: '#b57b4a',
+            porcelain: '#fde2d4',
+            fair: '#f2c9a5',
+            light: '#e8bc96',
+            wheatish: '#d8a57a',
+            medium: '#c99062',
+            olive: '#b9895b',
             tan: '#d49a6a',
-            fair: '#f2c9a5'
+            brown: '#b57b4a',
+            dark: '#8d5524',
+            deep: '#5c3818'
         };
         const outfitPalette = {
-            mustard: '#d97706',
-            sky: '#38bdf8',
-            pink: '#ec4899',
-            woodcutter: '#64748b',
-            merchant: '#fef3c7',
-            villager: '#e2e8f0',
-            goddess: '#0ea5e9'
+            red: '#dc2626', crimson: '#be123c', maroon: '#881337', pink: '#ec4899',
+            coral: '#fb7185', orange: '#f97316', saffron: '#ea580c', mustard: '#d97706',
+            yellow: '#eab308', olive: '#65a30d', green: '#16a34a', mint: '#34d399',
+            teal: '#0d9488', turquoise: '#06b6d4', sky: '#38bdf8', blue: '#2563eb',
+            royal: '#1d4ed8', navy: '#1e3a8a', indigo: '#4f46e5', purple: '#9333ea',
+            lavender: '#a78bfa', white: '#f8fafc', cream: '#fef3c7', beige: '#e7e5e4',
+            khaki: '#a8a29e', brown: '#78350f', charcoal: '#334155', black: '#0f172a',
+            denim: '#3b82f6', woodcutter: '#64748b', merchant: '#fef3c7',
+            villager: '#e2e8f0', goddess: '#0ea5e9', frock: '#ec4899'
         };
-        const gradients = [
-            ['#0f172a', '#1e3a8a', '#0ea5e9'],
-            ['#064e3b', '#059669', '#f59e0b'],
-            ['#312e81', '#4f46e5', '#a855f7'],
-            ['#1e293b', '#0f766e', '#10b981'],
-            ['#451a03', '#b45309', '#f59e0b']
-        ];
 
         // --- App State ---
         let scenes = [];
@@ -262,11 +430,12 @@
         // --- DOM Elements ---
         const canvas = document.getElementById('videoCanvas');
         const ctx = canvas.getContext('2d');
+        const aiPromptText = document.getElementById('aiPromptText');
+        const copyPromptBtn = document.getElementById('copyPromptBtn');
         const jsonInput = document.getElementById('jsonInput');
         const loadJsonBtn = document.getElementById('loadJsonBtn');
         const toggleVoiceBtn = document.getElementById('toggleVoiceBtn');
         const aspectRatioSelect = document.getElementById('aspectRatio');
-        const characterSelect = document.getElementById('characterSelect');
         const audioUpload = document.getElementById('audioUpload');
         const playPreviewBtn = document.getElementById('playPreviewBtn');
         const stopPreviewBtn = document.getElementById('stopPreviewBtn');
@@ -303,6 +472,9 @@
             if (ratio === '16:9') {
                 canvas.width = 1280;
                 canvas.height = 720;
+            } else if (ratio === '4:5') {
+                canvas.width = 864;
+                canvas.height = 1080;
             } else if (ratio === '1:1') {
                 canvas.width = 900;
                 canvas.height = 900;
@@ -354,14 +526,14 @@
                 videoTitleDisplay.textContent = videoTitle;
                 castMap = parsed.cast || {};
 
-                if (parsed.video && parsed.video.width && parsed.video.height) {
+                if (parsed.size && ['9:16', '16:9', '4:5', '1:1'].includes(parsed.size)) {
+                    aspectRatioSelect.value = parsed.size;
+                } else if (parsed.video && parsed.video.width && parsed.video.height) {
                     const w = parsed.video.width;
                     const h = parsed.video.height;
                     if (h > w) aspectRatioSelect.value = '9:16';
                     else if (w > h) aspectRatioSelect.value = '16:9';
                     else aspectRatioSelect.value = '1:1';
-                } else {
-                    aspectRatioSelect.value = '9:16';
                 }
 
                 let lastBg = { place: 'forest', time: 'day' };
@@ -373,6 +545,13 @@
                     }
                     const spokenText = s.say || s.audio || "";
                     const autoDur = Math.max(4, Math.min(12, Math.round(spokenText.length / 11)));
+                    // Characters come strictly from script (people or person)
+                    let people = null;
+                    if (Array.isArray(s.people) && s.people.length > 0) {
+                        people = s.people;
+                    } else if (s.person) {
+                        people = [s.person];
+                    }
                     return {
                         id: Date.now() + idx,
                         text: s.heading || s.quote || s.visual || `Scene ${idx + 1}`,
@@ -381,12 +560,15 @@
                         quote: s.quote || "",
                         bubble: s.bubble || "",
                         bubble2: s.bubble2 || "",
-                        people: Array.isArray(s.people) ? s.people : null,
+                        layout: s.layout || "",
+                        items: Array.isArray(s.items) ? s.items : [],
+                        number: s.number || null,
+                        theme: parsed.theme || "tech",
+                        people: people,
                         actions: Array.isArray(s.actions) ? s.actions : [],
-                        bg: bg,
+                        bg: s.bg ? bg : null,
                         fx: Array.isArray(s.fx) ? s.fx : [],
                         duration: Math.max(1, Number(s.duration) || autoDur),
-                        gradient: gradients[idx % gradients.length],
                         image: null
                     };
                 });
@@ -394,80 +576,341 @@
                 updateCanvasSize();
                 renderSceneCards();
                 drawFrame(0);
-                showStatus(`Loaded ${scenes.length} story scenes with ${Object.keys(castMap).length} cast characters!`, 'success');
+                showStatus(`Loaded ${scenes.length} scenes successfully!`, 'success');
             } catch (err) {
                 showStatus("Invalid JSON: " + err.message, 'error');
             }
         }
 
-        // --- Render Scene Cards ---
+        // --- Render Editable Scene Cards ---
         function renderSceneCards() {
             sceneCountEl.textContent = scenes.length;
             scenesContainer.innerHTML = '';
-            const totalDuration = getTotalDuration();
-            timeDisplay.textContent = `0.0s / ${totalDuration.toFixed(1)}s`;
 
-            scenes.forEach((scene, index) => {
+            scenes.forEach((s, idx) => {
                 const card = document.createElement('div');
                 card.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col gap-2';
                 card.innerHTML = `
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold text-indigo-400">Scene ${index + 1}</span>
+                        <span class="text-xs font-bold text-indigo-400">Scene ${idx + 1}</span>
                         <div class="flex items-center gap-2">
                             <label class="text-[11px] text-slate-400">Sec:</label>
-                            <input type="number" min="1" max="30" value="${scene.duration}" data-idx="${index}" class="scene-dur w-14 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-xs text-white">
-                            <button data-idx="${index}" class="scene-del text-xs text-rose-400 hover:text-rose-300 px-1.5 py-0.5">✕</button>
+                            <input type="number" min="1" max="30" value="${s.duration}" data-idx="${idx}" class="dur-input w-14 bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-xs text-white text-center">
+                            <button data-idx="${idx}" class="del-btn text-xs text-rose-400 hover:text-rose-300 px-1.5 py-0.5">✕</button>
                         </div>
                     </div>
-                    <input type="text" value="${scene.text.replace(/"/g, '&quot;')}" data-idx="${index}" placeholder="Visual Description" class="scene-text w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500">
-                    <textarea rows="2" data-idx="${index}" placeholder="Narration / Subtitle" class="scene-subtext w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-indigo-500">${scene.subtext}</textarea>
-                    <input type="file" accept="image/*" data-idx="${index}" class="scene-img text-[11px] text-slate-400 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-slate-800 file:text-slate-300 cursor-pointer">
+                    <input type="text" value="${(s.heading || '').replace(/"/g, '&quot;')}" data-idx="${idx}" placeholder="Heading (optional)" class="head-input w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-amber-200 focus:outline-none focus:border-indigo-500">
+                    <textarea rows="2" data-idx="${idx}" placeholder="Narration / Subtitle" class="sub-input w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 resize-none">${s.subtext || ''}</textarea>
                 `;
                 scenesContainer.appendChild(card);
             });
 
-            scenesContainer.querySelectorAll('.scene-dur').forEach(el => {
+            scenesContainer.querySelectorAll('.dur-input').forEach(el => {
                 el.addEventListener('change', (e) => {
-                    const idx = e.target.dataset.idx;
-                    scenes[idx].duration = Math.max(1, Number(e.target.value) || 3);
-                    timeDisplay.textContent = `0.0s / ${getTotalDuration().toFixed(1)}s`;
+                    const i = Number(e.target.dataset.idx);
+                    scenes[i].duration = Math.max(1, Number(e.target.value) || 4);
+                    drawFrame(0);
                 });
             });
-            scenesContainer.querySelectorAll('.scene-text').forEach(el => {
+            scenesContainer.querySelectorAll('.head-input').forEach(el => {
                 el.addEventListener('input', (e) => {
-                    scenes[e.target.dataset.idx].text = e.target.value;
-                    scenes[e.target.dataset.idx].heading = e.target.value;
-                    if (!isPlaying && !isRecording) drawFrame(0);
+                    const i = Number(e.target.dataset.idx);
+                    scenes[i].heading = e.target.value;
+                    drawFrame(0);
                 });
             });
-            scenesContainer.querySelectorAll('.scene-subtext').forEach(el => {
+            scenesContainer.querySelectorAll('.sub-input').forEach(el => {
                 el.addEventListener('input', (e) => {
-                    scenes[e.target.dataset.idx].subtext = e.target.value;
-                    if (!isPlaying && !isRecording) drawFrame(0);
+                    const i = Number(e.target.dataset.idx);
+                    scenes[i].subtext = e.target.value;
+                    drawFrame(0);
                 });
             });
-            scenesContainer.querySelectorAll('.scene-img').forEach(el => {
-                el.addEventListener('change', (e) => {
-                    const idx = e.target.dataset.idx;
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    const img = new Image();
-                    img.onload = () => {
-                        scenes[idx].image = img;
-                        if (!isPlaying && !isRecording) drawFrame(0);
-                    };
-                    img.src = URL.createObjectURL(file);
-                });
-            });
-            scenesContainer.querySelectorAll('.scene-del').forEach(el => {
+            scenesContainer.querySelectorAll('.del-btn').forEach(el => {
                 el.addEventListener('click', (e) => {
-                    const idx = Number(e.target.dataset.idx);
-                    if (scenes.length <= 1) return showStatus("At least 1 scene is required!", 'error');
-                    scenes.splice(idx, 1);
+                    const i = Number(e.target.dataset.idx);
+                    scenes.splice(i, 1);
                     renderSceneCards();
                     drawFrame(0);
                 });
             });
+        }
+
+        // --- Flat Vector Object Renderer (computer, mouse, wire, camera, eye, chip, etc.) ---
+        function drawVectorObject(objName, x, y, size, elapsed) {
+            const name = (objName || '').toLowerCase();
+            ctx.save();
+            ctx.translate(x, y);
+            const r = size / 2;
+
+            if (name === 'computer') {
+                // Monitor stand
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillRect(-r * 0.16, r * 0.25, r * 0.32, r * 0.3);
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.roundRect(-r * 0.42, r * 0.5, r * 0.84, r * 0.14, 6);
+                ctx.fill();
+                // Monitor bezel
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.roundRect(-r * 0.72, -r * 0.56, r * 1.44, r * 0.9, 14);
+                ctx.fill();
+                // Screen
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.roundRect(-r * 0.62, -r * 0.46, r * 1.24, r * 0.7, 6);
+                ctx.fill();
+                // Diagonal glare
+                ctx.fillStyle = 'rgba(255,255,255,0.45)';
+                ctx.beginPath();
+                ctx.moveTo(-r * 0.62, -r * 0.46);
+                ctx.lineTo(r * 0.05, -r * 0.46);
+                ctx.lineTo(-r * 0.35, r * 0.24);
+                ctx.lineTo(-r * 0.62, r * 0.24);
+                ctx.closePath();
+                ctx.fill();
+            } else if (name === 'mouse') {
+                // Wire
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = Math.max(4, size * 0.055);
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(0, -r * 0.42);
+                ctx.bezierCurveTo(-r * 0.35, -r * 0.85, r * 0.35, -r * 0.9, r * 0.1, -r * 1.15);
+                ctx.stroke();
+                // Mouse body
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.roundRect(-r * 0.42, -r * 0.45, r * 0.84, r * 1.15, r * 0.42);
+                ctx.fill();
+                // Top button split
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = Math.max(2, size * 0.025);
+                ctx.beginPath();
+                ctx.moveTo(-r * 0.42, -r * 0.05);
+                ctx.lineTo(r * 0.42, -r * 0.05);
+                ctx.moveTo(0, -r * 0.45);
+                ctx.lineTo(0, -r * 0.05);
+                ctx.stroke();
+                // Scroll wheel
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.roundRect(-r * 0.07, -r * 0.32, r * 0.14, r * 0.22, 6);
+                ctx.fill();
+                // Optical LED glow at bottom
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.7)';
+                ctx.beginPath();
+                ctx.arc(0, r * 0.45, r * 0.12 + Math.sin(elapsed * 8) * 2, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (name === 'wire' || name === 'cable') {
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = Math.max(6, size * 0.09);
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-r * 0.65, r * 0.3);
+                ctx.bezierCurveTo(-r * 0.2, -r * 0.6, r * 0.2, r * 0.6, r * 0.65, -r * 0.3);
+                ctx.stroke();
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(-r * 0.78, r * 0.18, r * 0.22, r * 0.24);
+                ctx.fillRect(r * 0.56, -r * 0.42, r * 0.22, r * 0.24);
+            } else if (name === 'camera') {
+                ctx.fillStyle = '#334155';
+                ctx.beginPath();
+                ctx.roundRect(-r * 0.22, -r * 0.52, r * 0.44, r * 0.2, 6);
+                ctx.fill();
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.roundRect(-r * 0.72, -r * 0.38, r * 1.44, r * 0.92, 16);
+                ctx.fill();
+                ctx.fillStyle = '#475569';
+                ctx.beginPath();
+                ctx.arc(0, r * 0.08, r * 0.32, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#94a3b8';
+                ctx.beginPath();
+                ctx.arc(0, r * 0.08, r * 0.18, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.arc(r * 0.46, -r * 0.18, r * 0.07, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (name === 'chip') {
+                ctx.fillStyle = '#64748b';
+                for (let i = -2; i <= 2; i++) {
+                    const p = i * r * 0.2;
+                    ctx.fillRect(p - 3, -r * 0.62, 6, r * 1.24);
+                    ctx.fillRect(-r * 0.62, p - 3, r * 1.24, 6);
+                }
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.roundRect(-r * 0.46, -r * 0.46, r * 0.92, r * 0.92, 10);
+                ctx.fill();
+                ctx.fillStyle = '#94a3b8';
+                ctx.beginPath();
+                ctx.roundRect(-r * 0.24, -r * 0.24, r * 0.48, r * 0.48, 4);
+                ctx.fill();
+            } else if (name === 'lightning') {
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.moveTo(r * 0.1, -r * 0.72);
+                ctx.lineTo(-r * 0.45, r * 0.05);
+                ctx.lineTo(0, r * 0.05);
+                ctx.lineTo(-r * 0.12, r * 0.72);
+                ctx.lineTo(r * 0.45, -r * 0.08);
+                ctx.lineTo(0, -r * 0.08);
+                ctx.closePath();
+                ctx.fill();
+            } else if (name === 'arrow') {
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath();
+                ctx.moveTo(-r * 0.65, -r * 0.22);
+                ctx.lineTo(r * 0.08, -r * 0.22);
+                ctx.lineTo(r * 0.08, -r * 0.5);
+                ctx.lineTo(r * 0.68, 0);
+                ctx.lineTo(r * 0.08, r * 0.5);
+                ctx.lineTo(r * 0.08, r * 0.22);
+                ctx.lineTo(-r * 0.65, r * 0.22);
+                ctx.closePath();
+                ctx.fill();
+            } else if (name === 'chartup') {
+                ctx.fillStyle = '#3b82f6';
+                ctx.fillRect(-r * 0.55, r * 0.15, r * 0.24, r * 0.4);
+                ctx.fillRect(-r * 0.15, -r * 0.08, r * 0.24, r * 0.63);
+                ctx.fillStyle = '#2563eb';
+                ctx.fillRect(r * 0.25, -r * 0.35, r * 0.24, r * 0.9);
+                ctx.strokeStyle = '#22c55e';
+                ctx.lineWidth = Math.max(4, size * 0.06);
+                ctx.beginPath();
+                ctx.moveTo(-r * 0.55, r * 0.05);
+                ctx.lineTo(-r * 0.1, -r * 0.25);
+                ctx.lineTo(r * 0.12, -r * 0.12);
+                ctx.lineTo(r * 0.55, -r * 0.52);
+                ctx.stroke();
+            } else if (name === 'eye') {
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, r * 0.68, r * 0.42, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#0ea5e9';
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 0.13, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (name === 'sun') {
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = Math.max(3, size * 0.05);
+                for (let i = 0; i < 8; i++) {
+                    const a = (i * Math.PI) / 4 + elapsed * 0.8;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(a) * r * 0.46, Math.sin(a) * r * 0.46);
+                    ctx.lineTo(Math.cos(a) * r * 0.66, Math.sin(a) * r * 0.66);
+                    ctx.stroke();
+                }
+            } else if (name === 'like') {
+                ctx.fillStyle = '#2563eb';
+                ctx.beginPath();
+                ctx.roundRect(-r * 0.6, -r * 0.1, r * 0.28, r * 0.68, 6);
+                ctx.fill();
+                ctx.fillStyle = '#3b82f6';
+                ctx.beginPath();
+                ctx.roundRect(-r * 0.22, -r * 0.1, r * 0.78, r * 0.68, 12);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.roundRect(-r * 0.18, -r * 0.62, r * 0.28, r * 0.56, 12);
+                ctx.fill();
+            } else if (name === 'bell') {
+                ctx.fillStyle = '#eab308';
+                ctx.beginPath();
+                ctx.arc(0, -r * 0.1, r * 0.4, Math.PI, 0);
+                ctx.lineTo(r * 0.52, r * 0.35);
+                ctx.lineTo(-r * 0.52, r * 0.35);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#ca8a04';
+                ctx.beginPath();
+                ctx.arc(0, r * 0.42, r * 0.14, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (name === 'check') {
+                ctx.fillStyle = '#22c55e';
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 0.58, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = Math.max(5, size * 0.09);
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-r * 0.28, 0);
+                ctx.lineTo(-r * 0.06, r * 0.22);
+                ctx.lineTo(r * 0.3, -r * 0.2);
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#6366f1';
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawItemCard(item, x, y, boxSize, elapsed) {
+            ctx.save();
+            const isAccent = Boolean(item.accent);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.roundRect(x - boxSize / 2, y - boxSize / 2, boxSize, boxSize, Math.round(boxSize * 0.18));
+            ctx.fill();
+
+            if (isAccent) {
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+            }
+
+            drawVectorObject(item.obj, x, y, boxSize * 0.72, elapsed);
+
+            if (item.label) {
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = `700 ${Math.max(18, Math.round(boxSize * 0.14))}px "Noto Sans Devanagari", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.fillText(item.label, x, y + boxSize / 2 + 10);
+            }
+            ctx.restore();
+        }
+
+        function drawTechBackground(w, h, elapsed) {
+            const grad = ctx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, '#1e3a8a');
+            grad.addColorStop(0.5, '#1d4ed8');
+            grad.addColorStop(1, '#1e3a8a');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
+            ctx.beginPath();
+            ctx.arc(w * 0.88, h * 0.12, w * 0.28, 0, Math.PI * 2);
+            ctx.arc(w * 0.12, h * 0.86, w * 0.22, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Subtle floating shapes
+            ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 6; i++) {
+                const px = (i * 150 + elapsed * 12) % w;
+                const py = (i * 210 + Math.sin(elapsed + i) * 20) % h;
+                ctx.beginPath();
+                ctx.arc(px, py, 5, 0, Math.PI * 2);
+                ctx.stroke();
+            }
         }
 
         // --- Paper-Cutout Style Story Backgrounds ---
@@ -475,13 +918,12 @@
             const place = (bg && bg.place) || 'forest';
             const time = (bg && bg.time) || 'day';
 
-            // Sky gradient by time of day
             const sky = ctx.createLinearGradient(0, 0, 0, h);
             if (time === 'dawn') {
                 sky.addColorStop(0, '#312e81');
                 sky.addColorStop(0.5, '#f97316');
                 sky.addColorStop(1, '#fde047');
-            } else if (time === 'dusk') {
+            } else if (time === 'dusk' || time === 'sunset') {
                 sky.addColorStop(0, '#1e1b4b');
                 sky.addColorStop(0.55, '#b91c1c');
                 sky.addColorStop(1, '#f59e0b');
@@ -501,12 +943,10 @@
             const sunY = time === 'night' ? h * 0.16 : h * 0.24;
             ctx.fillStyle = time === 'night' ? '#f8fafc' : '#fde047';
             ctx.beginPath();
-            ctx.arc(w * 0.78, sunY, w * 0.09, 0, Math.PI * 2);
+            ctx.arc(w * 0.78, sunY, Math.min(w, h) * 0.08, 0, Math.PI * 2);
             ctx.fill();
 
-            // Place-specific scenery
             if (place === 'river') {
-                // Distant hills
                 ctx.fillStyle = time === 'night' ? '#1e293b' : '#15803d';
                 ctx.beginPath();
                 ctx.moveTo(0, h * 0.6);
@@ -516,11 +956,9 @@
                 ctx.lineTo(0, h);
                 ctx.fill();
 
-                // River water
                 ctx.fillStyle = time === 'night' ? '#0f172a' : '#0284c7';
                 ctx.fillRect(0, h * 0.64, w, h * 0.36);
 
-                // Animated water ripples
                 ctx.strokeStyle = 'rgba(255,255,255,0.3)';
                 ctx.lineWidth = 3;
                 for (let i = 0; i < 6; i++) {
@@ -532,15 +970,10 @@
                     ctx.stroke();
                 }
             } else if (place === 'hut' || place === 'hut-inside') {
-                // Ground
                 ctx.fillStyle = time === 'night' ? '#1e293b' : '#78350f';
                 ctx.fillRect(0, h * 0.62, w, h * 0.38);
-
-                // Hut wall
                 ctx.fillStyle = '#d97706';
                 ctx.fillRect(w * 0.14, h * 0.38, w * 0.72, h * 0.3);
-
-                // Hut roof
                 ctx.fillStyle = '#7c2d12';
                 ctx.beginPath();
                 ctx.moveTo(w * 0.08, h * 0.39);
@@ -548,14 +981,11 @@
                 ctx.lineTo(w * 0.92, h * 0.39);
                 ctx.closePath();
                 ctx.fill();
-
-                // Door
                 ctx.fillStyle = '#451a03';
                 ctx.fillRect(w * 0.42, h * 0.52, w * 0.16, h * 0.16);
             } else if (place === 'village' || place === 'road') {
                 ctx.fillStyle = '#166534';
                 ctx.fillRect(0, h * 0.62, w, h * 0.38);
-                // Dirt road
                 ctx.fillStyle = '#92400e';
                 ctx.beginPath();
                 ctx.moveTo(w * 0.35, h * 0.62);
@@ -565,11 +995,8 @@
                 ctx.closePath();
                 ctx.fill();
             } else {
-                // Forest default
                 ctx.fillStyle = time === 'night' ? '#064e3b' : '#15803d';
                 ctx.fillRect(0, h * 0.64, w, h * 0.36);
-
-                // Simple stylized trees
                 [0.12, 0.28, 0.72, 0.88].forEach((tx, idx) => {
                     const x = w * tx;
                     const y = h * 0.64;
@@ -583,40 +1010,19 @@
             }
         }
 
-        // --- Fallback Animated Character (when scene has no 'people') ---
-        function drawAnimatedCharacter(elapsed, isSpeaking) {
-            const type = characterSelect.value;
-            if (type === 'none') return;
-
-            const w = canvas.width;
-            const h = canvas.height;
-            const scale = h > w ? w / 720 : h / 720;
-            const x = w * 0.5;
-            const y = h * 0.61;
-
-            const fallbackDef = { who: 'fallback', mood: 'happy' };
-            if (type === 'farmer') {
-                castMap.fallback = { name: 'किसान', outfit: 'woodcutter', skin: 'brown', color: 'mustard', facialHair: 'mustache' };
-            } else if (type === 'bot') {
-                castMap.fallback = { name: 'AI Bot', outfit: 'goddess', skin: 'fair', color: 'sky' };
-            } else {
-                castMap.fallback = { name: 'Host', outfit: 'villager', skin: 'tan', color: 'pink' };
-            }
-            drawCastPerson(fallbackDef, x, y, scale, elapsed, isSpeaking, 'wave', 0.5);
-        }
-
-        // --- Draw Individual Cast Character (Full Body + Actions) ---
+        // --- Draw Individual Cast Character Strictly from JSON (Full Body + Actions) ---
         function drawCastPerson(personDef, x, baseY, scale, elapsed, isSpeaking, actionName, sceneProgress) {
-            const info = castMap[personDef.who] || {};
-            const mood = personDef.mood || 'neutral';
-            const hold = personDef.hold || '';
-            const skin = skinPalette[info.skin] || '#d49a6a';
-            const color = outfitPalette[info.color] || outfitPalette[info.outfit] || '#475569';
+            // Merge cast definition with any inline scene overrides
+            const castInfo = (personDef.who && castMap[personDef.who]) ? castMap[personDef.who] : {};
+            const info = Object.assign({}, castInfo, personDef);
+            const mood = info.mood || 'neutral';
+            const hold = info.hold || '';
+            const skin = skinPalette[info.skin] || (info.skin && info.skin.startsWith('#') ? info.skin : '#d49a6a');
+            const color = outfitPalette[info.color] || (info.color && info.color.startsWith('#') ? info.color : (outfitPalette[info.outfit] || '#475569'));
             const isChild = info.age === 'child';
             const isHeavy = info.build === 'heavy';
             const charScale = scale * (isChild ? 0.72 : 1);
 
-            // Action offsets & poses
             let offsetX = 0;
             let offsetY = 0;
             let headTilt = 0;
@@ -625,14 +1031,13 @@
             let legSwing = 0;
             let isKneeling = false;
             let isShaking = false;
-
             const bob = Math.sin(elapsed * 3.8 + x) * 3.5;
 
-            if (actionName === 'enter' || actionName === 'approach') {
+            if (actionName === 'enter' || actionName === 'approach' || actionName === 'walk' || actionName === 'run') {
                 const enterT = Math.min(1, sceneProgress * 2.5);
                 offsetX = (1 - enterT) * (x < canvas.width / 2 ? -140 : 140);
                 legSwing = enterT < 1 ? Math.sin(elapsed * 10) * 0.35 : 0;
-            } else if (actionName === 'emerge') {
+            } else if (actionName === 'emerge' || actionName === 'rise') {
                 const emT = Math.min(1, sceneProgress * 2.2);
                 offsetY = (1 - emT) * 90;
             } else if (actionName === 'wave') {
@@ -670,10 +1075,7 @@
                 rightArmAngle = 0.7;
             }
 
-            if (isShaking) {
-                offsetX += Math.sin(elapsed * 30) * 2.5;
-            }
-
+            if (isShaking) offsetX += Math.sin(elapsed * 30) * 2.5;
             const blink = (elapsed % 3.4) > 3.25;
 
             ctx.save();
@@ -694,10 +1096,9 @@
                 ctx.fill();
             }
 
-            // --- LEGS (Full Body) ---
+            // Full Body Legs
             const pantsColor = info.outfit === 'goddess' ? '#0284c7' : (info.outfit === 'frock' ? skin : '#334155');
             if (isKneeling) {
-                // Kneeling pose
                 ctx.fillStyle = pantsColor;
                 ctx.beginPath();
                 ctx.roundRect(-34, 58, 28, 36, 10);
@@ -709,7 +1110,6 @@
                 ctx.ellipse(20, 96, 16, 8, 0, 0, Math.PI * 2);
                 ctx.fill();
             } else {
-                // Left Leg
                 ctx.save();
                 ctx.translate(-16, 58);
                 ctx.rotate(legSwing);
@@ -723,7 +1123,6 @@
                 ctx.fill();
                 ctx.restore();
 
-                // Right Leg
                 ctx.save();
                 ctx.translate(16, 58);
                 ctx.rotate(-legSwing);
@@ -738,14 +1137,14 @@
                 ctx.restore();
             }
 
-            // --- TORSO ---
+            // Torso
             const bodyW = isHeavy ? 96 : 68;
             ctx.fillStyle = color;
             ctx.beginPath();
             ctx.roundRect(-bodyW / 2, -26, bodyW, 92, 24);
             ctx.fill();
 
-            // --- LEFT ARM ---
+            // Left Arm
             ctx.save();
             ctx.translate(-bodyW / 2 + 4, -8);
             ctx.rotate(leftArmAngle);
@@ -759,7 +1158,7 @@
             ctx.fill();
             ctx.restore();
 
-            // --- RIGHT ARM + PROP ---
+            // Right Arm + Prop
             ctx.save();
             ctx.translate(bodyW / 2 - 4, -8);
             ctx.rotate(rightArmAngle);
@@ -799,7 +1198,7 @@
             }
             ctx.restore();
 
-            // --- HEAD ---
+            // Head
             ctx.save();
             ctx.translate(0, -64);
             ctx.rotate(headTilt);
@@ -831,11 +1230,11 @@
                 ctx.fill();
             }
 
-            if (info.accessories && info.accessories.includes('tilak')) {
+            if (Array.isArray(info.accessories) && info.accessories.includes('tilak')) {
                 ctx.fillStyle = '#ef4444';
                 ctx.fillRect(-3, -26, 6, 14);
             }
-            if (info.accessories && info.accessories.includes('glasses')) {
+            if (Array.isArray(info.accessories) && info.accessories.includes('glasses')) {
                 ctx.strokeStyle = '#0f172a';
                 ctx.lineWidth = 3;
                 ctx.strokeRect(-24, -10, 18, 13);
@@ -886,7 +1285,6 @@
 
             ctx.restore(); // End Head
 
-            // Name badge below feet
             if (info.name) {
                 ctx.fillStyle = 'rgba(15,23,42,0.75)';
                 ctx.beginPath();
@@ -902,7 +1300,7 @@
             ctx.restore();
         }
 
-        // --- Core Canvas Frame Renderer ---
+        // --- Core Canvas Frame Renderer (NO video title on output video) ---
         function drawFrame(elapsedSeconds) {
             if (scenes.length === 0) return;
 
@@ -932,8 +1330,36 @@
 
             if (activeScene.image) {
                 ctx.drawImage(activeScene.image, 0, 0, w, h);
-            } else {
+            } else if (activeScene.bg) {
                 drawStoryBackground(activeScene.bg, w, h, elapsedSeconds);
+            } else {
+                drawTechBackground(w, h, elapsedSeconds);
+            }
+
+            // Optional rays FX
+            if (activeScene.fx && activeScene.fx.includes('rays')) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+                for (let i = 0; i < 6; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(w * 0.78, 0);
+                    ctx.lineTo(w * (0.1 + i * 0.18), h);
+                    ctx.lineTo(w * (0.18 + i * 0.18), h);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            // Optional confetti FX
+            if (activeScene.fx && activeScene.fx.includes('confetti')) {
+                const colors = ['#facc15', '#38bdf8', '#f43f5e', '#4ade80'];
+                for (let i = 0; i < 24; i++) {
+                    const cx = (i * 47 + Math.sin(elapsedSeconds * 2 + i) * 35) % w;
+                    const cy = (elapsedSeconds * 110 + i * 65) % h;
+                    ctx.fillStyle = colors[i % colors.length];
+                    ctx.fillRect(cx, cy, 8, 5);
+                }
             }
 
             if (activeScene.fx && activeScene.fx.includes('glitter')) {
@@ -947,55 +1373,95 @@
                 }
             }
 
+            // Render flat vector items/cards based on layout
+            const items = activeScene.items || [];
+            if (items.length > 0 && activeScene.layout !== 'person' && activeScene.layout !== 'scene') {
+                if (activeScene.layout === 'duo' && items.length >= 2) {
+                    const boxSize = Math.min(w * 0.38, 250);
+                    drawItemCard(items[0], w * 0.28, h * 0.48, boxSize, elapsedSeconds);
+                    drawItemCard(items[1], w * 0.72, h * 0.48, boxSize, elapsedSeconds);
+                } else if (activeScene.layout === 'flow' && items.length >= 2) {
+                    const boxSize = Math.min(w * 0.34, 210);
+                    items.slice(0, 4).forEach((item, idx) => {
+                        const col = idx % 2;
+                        const row = Math.floor(idx / 2);
+                        const ix = col === 0 ? w * 0.29 : w * 0.71;
+                        const iy = row === 0 ? h * 0.36 : h * 0.62;
+                        drawItemCard(item, ix, iy, boxSize, elapsedSeconds);
+                    });
+                } else if (activeScene.layout === 'number') {
+                    const boxSize = Math.min(w * 0.34, 220);
+                    drawItemCard(items[0], w * 0.5, h * 0.35, boxSize, elapsedSeconds);
+                    if (activeScene.number) {
+                        const target = Number(activeScene.number.value) || 0;
+                        const curr = Math.round(target * Math.min(1, sceneProgress * 1.4));
+                        const suffix = activeScene.number.suffix || '';
+                        ctx.fillStyle = '#38bdf8';
+                        ctx.font = `800 ${Math.round(w * 0.14)}px "Inter", sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(`${curr}${suffix}`, w * 0.5, h * 0.58);
+                        if (activeScene.number.label) {
+                            ctx.fillStyle = '#f8fafc';
+                            ctx.font = `600 ${Math.round(w * 0.042)}px "Noto Sans Devanagari", sans-serif`;
+                            ctx.fillText(activeScene.number.label, w * 0.5, h * 0.66);
+                        }
+                    }
+                } else {
+                    // Hero layout
+                    const boxSize = Math.min(w * 0.52, 340);
+                    const heroItem = items[Math.min(items.length - 1, Math.floor(sceneProgress * items.length))];
+                    drawItemCard(heroItem, w * 0.5, h * 0.48, boxSize, elapsedSeconds);
+                }
+            }
+
+            // Render characters strictly from JSON script (if present)
             if (activeScene.people && activeScene.people.length > 0) {
                 const count = activeScene.people.length;
                 const scale = (h > w ? w / 720 : h / 720) * (count > 1 ? 0.88 : 1.0);
                 activeScene.people.forEach((p, idx) => {
-                    const px = count === 1 ? w * 0.5 : (idx === 0 ? w * 0.29 : w * 0.71);
+                    const px = count === 1 ? (items.length > 0 ? w * 0.34 : w * 0.5) : (idx === 0 ? w * 0.29 : w * 0.71);
                     const charActions = (activeScene.actions || []).filter(a => a.who === p.who);
                     const actionName = charActions.length > 0
                         ? charActions[Math.min(charActions.length - 1, Math.floor(sceneProgress * charActions.length))].do
-                        : '';
+                        : (p.pose || '');
                     drawCastPerson(p, px, h * 0.61, scale, elapsedSeconds, Boolean(activeScene.subtext), actionName, sceneProgress);
                 });
-            } else {
-                drawAnimatedCharacter(elapsedSeconds, Boolean(activeScene.subtext));
+                // Show floating item card next to the character
+                if (items.length > 0) {
+                    const boxSize = Math.min(w * 0.32, 200);
+                    const activeItem = items[Math.min(items.length - 1, Math.floor(sceneProgress * items.length))];
+                    drawItemCard(activeItem, w * 0.72, h * 0.52, boxSize, elapsedSeconds);
+                }
             }
 
+            // Speech bubble
             const bubbleText = activeScene.bubble || activeScene.bubble2;
             if (bubbleText) {
                 ctx.fillStyle = '#ffffff';
                 ctx.beginPath();
-                ctx.roundRect(w * 0.16, h * 0.38, w * 0.68, 66, 28);
+                ctx.roundRect(w * 0.16, h * 0.36, w * 0.68, 66, 28);
                 ctx.fill();
                 ctx.fillStyle = '#0f172a';
                 ctx.font = `700 ${Math.round(w * 0.04)}px "Noto Sans Devanagari", sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(bubbleText, w / 2, h * 0.38 + 33);
+                ctx.fillText(bubbleText, w / 2, h * 0.36 + 33);
             }
 
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-            ctx.beginPath();
-            ctx.roundRect(w * 0.12, 34, w * 0.76, 48, 24);
-            ctx.fill();
-            ctx.fillStyle = '#fef08a';
-            ctx.font = `600 ${Math.round(w * 0.032)}px "Noto Sans Devanagari", "Inter", sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(videoTitle, w / 2, 58);
-
+            // Heading or Quote (No video title banner)
             const bigText = (activeScene.heading || activeScene.quote || "").replace(/\*/g, '');
             if (bigText) {
                 ctx.fillStyle = 'rgba(0,0,0,0.55)';
                 ctx.beginPath();
-                ctx.roundRect(w * 0.08, h * 0.14, w * 0.84, 110, 20);
+                ctx.roundRect(w * 0.08, h * 0.08, w * 0.84, 110, 20);
                 ctx.fill();
                 ctx.fillStyle = '#fde047';
                 ctx.font = `700 ${Math.round(w * 0.052)}px "Noto Sans Devanagari", sans-serif`;
-                drawWrappedText(bigText, w / 2, h * 0.14 + 55, w * 0.78, Math.round(w * 0.068));
+                drawWrappedText(bigText, w / 2, h * 0.08 + 55, w * 0.78, Math.round(w * 0.068));
             }
 
+            // Narration Subtitle
             if (activeScene.subtext) {
                 const subFontSize = Math.round(w * 0.034);
                 ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
@@ -1007,6 +1473,7 @@
                 drawWrappedText(activeScene.subtext, w / 2, h * 0.88, w * 0.80, subFontSize * 1.45);
             }
 
+            // Progress Bar
             const totalDur = getTotalDuration();
             ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
             ctx.fillRect(0, h - 10, w, 10);
@@ -1105,6 +1572,17 @@
         }
 
         // --- Event Listeners ---
+        copyPromptBtn.addEventListener('click', () => {
+            aiPromptText.select();
+            aiPromptText.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showStatus("AI Prompt copied! Paste it into ChatGPT, Gemini, or Claude.", 'success');
+            } catch (err) {
+                showStatus("Could not copy automatically. Please select and copy manually.", 'error');
+            }
+        });
+
         loadJsonBtn.addEventListener('click', loadFromJSON);
         toggleVoiceBtn.addEventListener('click', () => {
             voiceEnabled = !voiceEnabled;
@@ -1133,10 +1611,10 @@
                 bubble: "",
                 bubble2: "",
                 people: null,
+                actions: [],
                 bg: { place: 'forest', time: 'day' },
                 fx: [],
                 duration: 5,
-                gradient: gradients[scenes.length % gradients.length],
                 image: null
             });
             renderSceneCards();
@@ -1154,12 +1632,10 @@
         stopPreviewBtn.addEventListener('click', stopAll);
         exportVideoBtn.addEventListener('click', exportVideo);
         aspectRatioSelect.addEventListener('change', updateCanvasSize);
-        characterSelect.addEventListener('change', () => {
-            if (!isPlaying && !isRecording) drawFrame(0);
-        });
 
         // --- Initialize Studio on Load ---
         window.onload = function () {
+            aiPromptText.value = gptPromptGuide;
             jsonInput.value = JSON.stringify(defaultJSON, null, 2);
             loadFromJSON();
         };
