@@ -85,22 +85,66 @@ function play(){if(!validateProject(false))return;if(playhead>=totalDuration())p
 function pause(){playing=false;cancelAnimationFrame(raf);if(audioEl)audioEl.pause();}
 function stop(){pause();if(audioEl){audioEl.pause();audioEl.currentTime=0;}drawAt(0);}
 function attachAudio(file){if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(file);if(audioEl){audioEl.pause();audioEl.remove();}audioEl=new Audio(audioUrl);audioEl.preload="auto";$("audioName").textContent=file.name;}
+function setExportProgress(percent,title,detail){
+ const wrap=$("exportProgress"),ring=$("progressRing"),pct=$("progressPercent"),bar=$("progressBar");
+ const value=Math.max(0,Math.min(100,Math.round(percent)));
+ wrap.hidden=false;pct.textContent=value+"%";ring.style.strokeDashoffset=String(169.65-(169.65*value/100));bar.style.width=value+"%";
+ $("progressTitle").textContent=title;$("progressDetail").textContent=detail||"Please keep this tab open.";
+ $("exportBtn").disabled=true;$("exportBtn").textContent="Exporting…";
+}
+function finishExportUI(messageText){
+ $("exportProgress").hidden=true;$("exportBtn").disabled=false;$("exportBtn").textContent="↓ Export MP4";
+ exportStatus.textContent=messageText;exporting=false;
+}
+async function loadFFmpeg(){
+ if(!window.FFmpegWASM){
+  await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js";s.onload=resolve;s.onerror=()=>reject(Error("Could not load MP4 encoder. Check your internet connection and retry."));document.head.appendChild(s);});
+ }
+ const FFmpegClass=window.FFmpegWASM&&window.FFmpegWASM.FFmpeg;
+ if(!FFmpegClass)throw Error("MP4 encoder could not initialize.");
+ const ffmpeg=new FFmpegClass(),base="https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
+ const blobURL=async(url,type)=>{const res=await fetch(url);if(!res.ok)throw Error("Could not download encoder: "+res.status);return URL.createObjectURL(new Blob([await res.arrayBuffer()],{type}));};
+ setExportProgress(67,"Loading MP4 encoder…","First-time setup may take a little while.");
+ const coreURL=await blobURL(base+"/ffmpeg-core.js","text/javascript"),wasmURL=await blobURL(base+"/ffmpeg-core.wasm","application/wasm");
+ await ffmpeg.load({coreURL,wasmURL});return {ffmpeg,coreURL,wasmURL};
+}
 async function exportVideo(){
  if(exporting||!validateProject())return;
- if(!window.MediaRecorder||!canvas.captureStream){exportStatus.textContent="This browser does not support canvas video recording. Try a recent desktop Chrome or Edge.";return;}
- exporting=true;pause();const fps=Math.max(12,Math.min(60,Number(project.video.fps)||30));
- const stream=canvas.captureStream(fps);let audioStream=null;
- if(audioEl&&audioEl.captureStream){audioEl.currentTime=0;audioStream=audioEl.captureStream();audioStream.getAudioTracks().forEach(t=>stream.addTrack(t));}
+ if(!window.MediaRecorder||!canvas.captureStream){exportStatus.textContent="Use a recent desktop Chrome or Edge browser to export video.";return;}
+ exporting=true;pause();const fps=Math.max(12,Math.min(60,Number(project.video.fps)||30)),stream=canvas.captureStream(fps);
+ let audioStream=null;if(audioEl&&audioEl.captureStream){audioEl.currentTime=0;audioStream=audioEl.captureStream();audioStream.getAudioTracks().forEach(t=>stream.addTrack(t));}
  const mime=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
- if(!mime){exportStatus.textContent="WebM recording is not supported by this browser.";exporting=false;return;}
+ if(!mime){stream.getTracks().forEach(t=>t.stop());exporting=false;exportStatus.textContent="This browser cannot record the animation.";return;}
  const chunks=[];let recorder;
- try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});}catch(e){exportStatus.textContent="Could not start export: "+e.message;exporting=false;return;}
+ try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});}catch(e){stream.getTracks().forEach(t=>t.stop());exporting=false;exportStatus.textContent="Could not start recording: "+e.message;return;}
  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
- recorder.onerror=e=>{exportStatus.textContent="Export error: "+(e.error?.message||"recording failed");exporting=false;};
- recorder.onstop=()=>{const blob=new Blob(chunks,{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=(project.video.title||"booterspace-animation").replace(/[^a-z0-9-_]+/gi,"-").toLowerCase()+".webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);stream.getTracks().forEach(t=>t.stop());exportStatus.textContent="Export complete · "+(blob.size/1024/1024).toFixed(1)+" MB · WebM video downloaded.";exporting=false;drawAt(0);};
- recorder.start(250);const start=performance.now(),total=totalDuration();exportStatus.textContent="Recording animation… keep this tab open.";
- function recordFrame(now){const elapsed=(now-start)/1000;if(elapsed>=total){drawAt(total);setTimeout(()=>recorder.state!=="inactive"&&recorder.stop(),250);return;}drawAt(elapsed);if(audioEl&&audioEl.paused&&audioStream)audioEl.play().catch(()=>{});requestAnimationFrame(recordFrame);}
- drawAt(0);if(audioEl){audioEl.currentTime=0;audioEl.play().catch(()=>{exportStatus.textContent="Video is recording; audio playback was blocked. Interact with the page and retry if needed.";});}
+ recorder.onerror=e=>{stream.getTracks().forEach(t=>t.stop());finishExportUI("Recording failed: "+(e.error?.message||"unknown error"));};
+ const total=totalDuration(),started=performance.now();
+ setExportProgress(0,"Recording animation…","0% · Capturing scenes and audio.");recorder.start(250);drawAt(0);
+ if(audioEl){audioEl.currentTime=0;audioEl.play().catch(()=>{});}
+ function recordFrame(now){
+  if(recorder.state==="inactive")return;
+  const elapsed=Math.min(total,(now-started)/1000);drawAt(elapsed);
+  const pct=total?elapsed/total*65:65;setExportProgress(pct,"Recording animation…",Math.round(pct)+"% · Capturing video frames.");
+  if(elapsed>=total){if(audioEl)audioEl.pause();setTimeout(()=>{if(recorder.state!=="inactive")recorder.stop();},300);return;}
+  requestAnimationFrame(recordFrame);
+ }
+ recorder.onstop=async()=>{
+  stream.getTracks().forEach(t=>t.stop());
+  try{
+   const webm=new Blob(chunks,{type:mime});if(!webm.size)throw Error("Recording is empty. Please retry.");
+   setExportProgress(66,"Preparing MP4…","Starting the browser-based MP4 encoder.");
+   const {ffmpeg,coreURL,wasmURL}=await loadFFmpeg();
+   ffmpeg.on("progress",({progress})=>{const p=68+Math.max(0,Math.min(1,progress))*30;setExportProgress(p,"Converting to MP4…",Math.round(p)+"% · Encoding video.");});
+   await ffmpeg.writeFile("input.webm",new Uint8Array(await webm.arrayBuffer()));
+   await ffmpeg.exec(["-i","input.webm","-c:v","libx264","-preset","ultrafast","-crf","23","-pix_fmt","yuv420p",...(audioEl?["-c:a","aac","-b:a","128k"]:["-an"]),"-movflags","+faststart","output.mp4"]);
+   const data=await ffmpeg.readFile("output.mp4"),mp4=new Blob([data.buffer],{type:"video/mp4"});
+   if(!mp4.size)throw Error("MP4 conversion returned an empty file.");
+   setExportProgress(100,"MP4 ready!","100% · Starting download.");
+   const url=URL.createObjectURL(mp4),a=document.createElement("a");a.href=url;a.download=(project.video.title||"booterspace-animation").replace(/[^a-z0-9-_]+/gi,"-").toLowerCase()+".mp4";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   URL.revokeObjectURL(coreURL);URL.revokeObjectURL(wasmURL);drawAt(0);finishExportUI("MP4 downloaded · "+(mp4.size/1024/1024).toFixed(1)+" MB.");
+  }catch(e){console.error("MP4 export failed:",e);drawAt(0);finishExportUI("MP4 export failed: "+e.message);}
+ };
  requestAnimationFrame(recordFrame);
 }
 $("sampleBtn").addEventListener("click",()=>{editor.value=JSON.stringify(sampleProject,null,2);validateProject();});
@@ -113,4 +157,4 @@ $("audioFile").addEventListener("change",e=>{const f=e.target.files&&e.target.fi
 $("exportBtn").addEventListener("click",exportVideo);
 $("aspectRatio").addEventListener("change",()=>{if(project)drawAt(playhead);});
 editor.addEventListener("input",()=>{status.textContent="UNSAVED CHANGES";setMessage("Changes detected. Validate your JSON to refresh the preview.");});
-validateProject(false);setMessage("Sample project loaded. Validate JSON, then press Play to preview the animation.");
+try{validateProject(true);setMessage("Sample project loaded. Preview is ready — press Play to animate it.","success");}catch(e){console.error("Preview initialization failed:",e);setMessage("Preview error: "+e.message,"error");}
