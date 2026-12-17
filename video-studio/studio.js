@@ -127,19 +127,40 @@ function drawScene(index) {
   ctx.fillStyle = "#6d9e76";
   ctx.beginPath(); ctx.ellipse(width * .84, height * .72, width * .62, height * .25, 0, 0, Math.PI * 2); ctx.fill();
 
-  const char = (scene.characters && scene.characters[0]) || null;
-  const personX = width * .5;
-  const personY = height * .67;
-  if (char) {
-    // Temporary vector stand-in until the reusable character asset pack is added.
-    ctx.strokeStyle = "#38425a"; ctx.lineWidth = 13; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(personX - 14, personY + 56); ctx.lineTo(personX - 22, personY + 112); ctx.moveTo(personX + 14, personY + 56); ctx.lineTo(personX + 22, personY + 112); ctx.stroke();
-    ctx.fillStyle = "#d8a65d"; ctx.fillRect(personX - 37, personY - 5, 74, 78);
-    ctx.fillStyle = "#efbd92"; ctx.beginPath(); ctx.arc(personX, personY - 43, 34, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#f0c45f"; ctx.beginPath(); ctx.ellipse(personX, personY - 65, 48, 13, 0, Math.PI, Math.PI * 2); ctx.fill(); ctx.fillRect(personX - 27, personY - 81, 54, 17);
-    ctx.fillStyle = "#263044"; ctx.beginPath(); ctx.arc(personX - 11, personY - 45, 3, 0, Math.PI * 2); ctx.arc(personX + 11, personY - 45, 3, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#8b4d3d"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(personX, personY - 34, 9, .15, Math.PI - .15); ctx.stroke();
-  }
+  const characters = Array.isArray(scene.characters) ? scene.characters : [];
+  characters.forEach((char) => {
+    if (!char || !window.CharacterRenderer) return;
+    const positions = { left: width * .28, center: width * .5, right: width * .72 };
+    const personX = Number.isFinite(Number(char.x)) ? Number(char.x) : (positions[char.position] || width * .5);
+    const groundY = Number.isFinite(Number(char.y)) ? Number(char.y) : height * .73;
+    const scale = Number.isFinite(Number(char.scale))
+      ? Math.max(.25, Math.min(4, Number(char.scale)))
+      : Math.max(.65, Math.min(2.5, Math.min(height * .43 / 170, width * .34 / 60)));
+    const action = String(char.action || "idle").toLowerCase();
+    const angles = {
+      torso: 0, head: 0, leftShoulder: 0, leftElbow: 0,
+      rightShoulder: 0, rightElbow: 0, leftHip: 0, leftKnee: 0,
+      rightHip: 0, rightKnee: 0
+    };
+    if (action === "wave" || action === "waving") {
+      angles.rightShoulder = 145; angles.rightElbow = -18;
+    } else if (action === "point" || action === "pointing") {
+      angles.rightShoulder = 78; angles.rightElbow = -12; angles.head = 8;
+    } else if (action === "thinking") {
+      angles.rightShoulder = 125; angles.rightElbow = 55; angles.head = -8;
+    } else if (action === "dig" || action === "working") {
+      angles.torso = -12; angles.leftShoulder = -32; angles.rightShoulder = 34;
+      angles.leftElbow = 18; angles.rightElbow = -22; angles.head = -12;
+    } else if (action === "arms-out") {
+      angles.leftShoulder = -75; angles.rightShoulder = 75;
+    }
+    window.CharacterRenderer.renderCharacter(ctx, {
+      scale,
+      pose: { root: { x: personX, y: groundY }, angles,
+        depth: { leftArmInFront: true, rightArmInFront: true } },
+      appearance: char.appearance || {}
+    });
+  });
 
   ctx.fillStyle = "rgba(15,25,43,.74)";
   ctx.fillRect(22, 22, width - 44, 66);
@@ -177,7 +198,7 @@ document.getElementById("validateBtn").addEventListener("click", () => validateP
 document.getElementById("previewBtn").addEventListener("click", () => {
   if (validateProject(false)) {
     drawScene(0);
-    setMessage("Preview updated. The current character is a temporary vector placeholder.", "success");
+    setMessage("Preview updated with the reusable farmer character renderer.", "success");
   }
 });
 document.getElementById("downloadBtn").addEventListener("click", () => {
