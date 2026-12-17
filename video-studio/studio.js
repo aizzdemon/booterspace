@@ -106,7 +106,23 @@ async function loadFFmpeg(){
  const blobURL=async(url,type)=>{const res=await fetch(url);if(!res.ok)throw Error("Could not download encoder: "+res.status);return URL.createObjectURL(new Blob([await res.arrayBuffer()],{type}));};
  setExportProgress(67,"Loading MP4 encoder…","First-time setup may take a little while.");
  const coreURL=await blobURL(base+"/ffmpeg-core.js","text/javascript"),wasmURL=await blobURL(base+"/ffmpeg-core.wasm","application/wasm");
- await ffmpeg.load({coreURL,wasmURL});return {ffmpeg,coreURL,wasmURL};
+ // The UMD build creates a separate 814.ffmpeg.js worker. Browsers block
+ // starting that worker directly from unpkg.com on GitHub Pages. Fetch its
+ // source first and launch it from a same-origin blob URL instead.
+ const workerResponse=await fetch("https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/814.ffmpeg.js");
+ if(!workerResponse.ok)throw Error("Could not download FFmpeg worker: "+workerResponse.status);
+ const workerSource=await workerResponse.text();
+ const workerBlobURL=URL.createObjectURL(new Blob([workerSource],{type:"text/javascript"}));
+ const NativeWorker=window.Worker;
+ window.Worker=class extends NativeWorker{
+  constructor(url,options){
+   const target=String(url);
+   super(target.includes("814.ffmpeg.js")?workerBlobURL:url,options);
+  }
+ };
+ try{await ffmpeg.load({coreURL,wasmURL});}
+ finally{window.Worker=NativeWorker;}
+ return {ffmpeg,coreURL,wasmURL,workerBlobURL};
 }
 async function exportVideo(){
  if(exporting||!validateProject())return;
