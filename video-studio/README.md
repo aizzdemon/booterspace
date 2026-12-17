@@ -1,33 +1,64 @@
 # BooterSpace Video Studio — 2D Cartoon
 
-This folder contains the first development version of the BooterSpace JSON-driven 2D Cartoon Animation Studio.
+A static, browser-based 2D cartoon animation editor. All rendering runs locally in the browser; no image-generation API, paid rendering service, API key, or backend is required.
 
-## Open locally
+## Open
 
-Open `index.html` in a modern browser, or serve the repository with a local static web server.
+Open `index.html` through GitHub Pages or a local static web server. A modern desktop Chrome or Edge browser is recommended for recording.
 
-## Current prototype
+## Implemented in the current development build
 
-- 2D Cartoon Animation is the only active video type.
-- Project settings for title, orientation and frame rate.
-- JSON scene editor with a sample project.
-- Basic JSON validation for the project and scenes.
-- Storyboard list generated from the JSON scenes.
-- Browser canvas preview using temporary vector placeholder artwork.
-- Download validated project JSON.
+- JSON project editor, sample project, validation and JSON download.
+- Scene storyboard generated from JSON.
+- Reusable farmer character renderer loaded from `characters/character-rig.js` and `characters/character-renderer.js`.
+- Canvas scene preview with farm backgrounds and scene narration text.
+- Timeline scrubber, play, pause, stop and automatic scene progression.
+- Animated pose loops for wave, walk/run, point, thinking, dig/work, arms-out and jump.
+- Upload one local audio file and preview it with the animation.
+- Browser recording/export to WebM using Canvas capture and MediaRecorder.
 
-## Planned next steps
+## JSON shape
 
-1. Define the reusable character asset format (separate body parts, expressions and poses).
-2. Build the GitHub-hosted character, background and prop asset library.
-3. Replace temporary preview artwork with real library assets.
-4. Add animation timelines and scene transitions.
-5. Add voice-over, music and sound effects controls.
-6. Implement browser-based video rendering and MP4 export.
+```json
+{
+  "video": {
+    "title": "The Little Farmer",
+    "type": "2d-cartoon",
+    "orientation": "9:16",
+    "fps": 30
+  },
+  "scenes": [
+    {
+      "id": "scene-01",
+      "title": "A New Morning",
+      "duration": 5,
+      "background": "farm-morning",
+      "characters": [
+        {
+          "asset": "american-farmer",
+          "action": "wave",
+          "position": "center",
+          "scale": 1
+        }
+      ],
+      "narration": "A new day begins on the farm."
+    }
+  ]
+}
+```
 
-## Important constraints
+Supported initial actions: `idle`, `wave`, `walk`, `run`, `point`, `thinking`, `dig` / `working`, `arms-out`, `jump`. Character positions: `left`, `center`, `right`, or explicit numeric `x` and `y`. Character `scale` is optional.
 
-- Development is isolated on the `video-studio-2d-dev` branch.
-- Do not commit or merge anything into `main` without the user's explicit approval.
-- No image-generation API, external AI API, or API key is part of this design.
-- GitHub Pages is static hosting; rendering is intended to run in the user's browser.
+## Current limitations — not yet complete
+
+- Export is WebM, not MP4. MP4 encoding/muxing is not included in this static build.
+- Audio upload supports a single local audio file; narration text is displayed as captions and is not automatically converted to speech.
+- The uploaded audio is recorded only when the browser exposes audio capture from the media element.
+- Scene transitions, a multi-track editing timeline, camera-angle rigs, a full character/prop library, automatic TTS, and advanced action choreography are not implemented yet.
+- Export needs a modern browser with Canvas capture and MediaRecorder support. Keep the Studio tab open during recording.
+- The current build has been syntax-checked; test recording and playback in the target browser before treating it as production-ready.
+
+## Branch safety
+
+- Active development branch: `video-studio-2d-dev`.
+- Do not commit or merge changes into `main` without the user's explicit approval.
