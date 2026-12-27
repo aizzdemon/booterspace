@@ -68,17 +68,22 @@
     (Array.isArray(project && project.scenes) ? project.scenes : []).forEach(scene => {
       const people = Array.isArray(scene.people) ? scene.people : (scene.person ? [scene.person] : []);
       people.forEach(person => {
-        const key = person && (person.who || person.name || person.id);
-        if (key && register(memory.characters, key, {
-          role: person.role || person.type || "person",
+        const key = typeof person === "string" ? person : person && (person.who || person.actor || person.name || person.id);
+        if (!key) return;
+        const def = typeof person === "object" ? person : {};
+        const castDef = cast[key] || {};
+        if (register(memory.characters, key, {
+          role: def.role || def.type || castDef.role || castDef.type || "person",
           appearance: {
-            age: person.age || "adult", build: person.build || "average",
-            skin: person.skin || "default", outfit: person.outfit || person.color || "default"
+            age: def.age || castDef.age || "adult",
+            build: def.build || castDef.build || "average",
+            skin: def.skin || castDef.skin || "default",
+            outfit: def.outfit || def.color || castDef.outfit || castDef.color || "default"
           }
         })) added.characters.push(key);
       });
       (Array.isArray(scene.items) ? scene.items : []).forEach(item => {
-        const name = item && (item.obj || item.name || item.type);
+        const name = typeof item === "string" ? item : item && (item.obj || item.name || item.type);
         if (!name) return;
         const id = slug(name);
         if (!BUILTIN_OBJECTS.has(id) && register(memory.objects, name)) added.objects.push(name);
