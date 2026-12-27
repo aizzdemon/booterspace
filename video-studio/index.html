@@ -178,6 +178,8 @@
         </section>
     </main>
 
+    <script src="./characters/character-rig.js"></script>
+    <script src="./characters/character-renderer.js"></script>
     <script src="./asset-library.js"></script>
     <script>
         // --- GPT AI Prompt Guide ---
@@ -1047,6 +1049,55 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
             const isChild = info.age === 'child';
             const isHeavy = info.build === 'heavy';
             const charScale = scale * (isChild ? 0.72 : 1);
+
+            // Use the detailed procedural rig for farmer characters; other roles keep the generic renderer.
+            const farmerLike = /farmer|किसान/.test([
+                personDef.who, personDef.name, info.role, info.type, info.profession
+            ].join(" ").toLowerCase()) || info.outfit === "overalls";
+            if (farmerLike && window.CharacterRenderer) {
+                const phase = elapsed * 5;
+                const step = Math.sin(phase);
+                const angles = {};
+                if (actionName === "wave") {
+                    angles.rightShoulder = 135 + Math.sin(phase * 2) * 14;
+                    angles.rightElbow = -24 + Math.sin(phase * 2) * 12;
+                } else if (["walk", "run", "enter", "approach"].includes(actionName)) {
+                    angles.leftHip = step * 25; angles.rightHip = -step * 25;
+                    angles.leftKnee = Math.max(0, -step) * 28;
+                    angles.rightKnee = Math.max(0, step) * 28;
+                    angles.leftShoulder = -step * 22; angles.rightShoulder = step * 22;
+                } else if (actionName === "point") {
+                    angles.rightShoulder = 78; angles.rightElbow = -12; angles.head = 8;
+                } else if (actionName === "thinking") {
+                    angles.rightShoulder = 125; angles.rightElbow = 55; angles.head = -8;
+                } else if (actionName === "dig" || actionName === "chop") {
+                    angles.torso = -12 + Math.sin(phase * 1.5) * 4;
+                    angles.leftShoulder = -32; angles.rightShoulder = 34 + Math.sin(phase * 2) * 16;
+                    angles.leftElbow = 18; angles.rightElbow = -22;
+                }
+                const moodToExpression = {
+                    happy: "happy", joyful: "happy", sad: "sad", angry: "angry",
+                    surprised: "surprised", shocked: "shocked", thinking: "thinking",
+                    sleepy: "sleepy", confident: "confident"
+                };
+                window.CharacterRenderer.renderCharacter(ctx, {
+                    scale: charScale * 0.82,
+                    pose: {
+                        root: { x, y: baseY + (["walk","run","enter","approach"].includes(actionName) ? Math.abs(step) * 4 : 0) },
+                        angles,
+                        depth: { leftArmInFront: true, rightArmInFront: true }
+                    },
+                    appearance: {
+                        skinTone: skin,
+                        shirtColor: color,
+                        pantsColor: info.pantsColor || "#3976a8",
+                        hairColor: info.hairColor || "#65412f",
+                        hatColor: info.hatColor || "#e7bd69",
+                        expression: moodToExpression[mood] || "happy"
+                    }
+                });
+                return;
+            }
 
             let offsetX = 0;
             let offsetY = 0;
