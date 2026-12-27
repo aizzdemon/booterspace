@@ -178,6 +178,7 @@
         </section>
     </main>
 
+    <script src="./asset-library.js"></script>
     <script>
         // --- GPT AI Prompt Guide ---
         const gptPromptGuide = `You are a viral short-video director and scriptwriter for the "Zed-King AI Video Maker" website (Flat Vector style).
@@ -543,6 +544,8 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
                 videoTitle = parsed.title || (parsed.video && parsed.video.title) || "My Story Video";
                 videoTitleDisplay.textContent = videoTitle;
                 castMap = parsed.cast || {};
+                window.__booterAssetReport = window.BooterAssetLibrary
+                    ? window.BooterAssetLibrary.scan(parsed) : null;
 
                 if (parsed.size && ['9:16', '16:9', '4:5', '1:1'].includes(parsed.size)) {
                     aspectRatioSelect.value = parsed.size;
@@ -594,7 +597,9 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
                 updateCanvasSize();
                 renderSceneCards();
                 drawFrame(0);
-                showStatus(`Loaded ${scenes.length} scenes successfully!`, 'success');
+                const assetNote = window.BooterAssetLibrary
+                    ? window.BooterAssetLibrary.completionMessage(window.__booterAssetReport) : "";
+                showStatus(`Loaded ${scenes.length} scenes successfully! ${assetNote}`, 'success');
             } catch (err) {
                 showStatus("Invalid JSON: " + err.message, 'error');
             }
@@ -870,6 +875,9 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
                 ctx.lineTo(-r * 0.06, r * 0.22);
                 ctx.lineTo(r * 0.3, -r * 0.2);
                 ctx.stroke();
+            } else if (window.BooterAssetLibrary) {
+                // Unknown script objects receive a procedural category-based fallback.
+                window.BooterAssetLibrary.drawFallback(ctx, name, r, elapsed);
             } else {
                 ctx.fillStyle = '#6366f1';
                 ctx.beginPath();
@@ -1668,7 +1676,9 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
                         URL.revokeObjectURL(workerBlobURL);
                         exportPercentText.textContent = '100%';
                         exportProgressBar.style.width = '100%';
-                        showStatus("MP4 video downloaded successfully!", 'success');
+                        const assetNote = window.BooterAssetLibrary
+                            ? window.BooterAssetLibrary.completionMessage(window.__booterAssetReport) : "";
+                        showStatus("MP4 video downloaded successfully! " + assetNote, 'success');
                     } catch (conversionError) {
                         console.error("MP4 conversion failed:", conversionError);
                         showStatus("MP4 export failed: " + conversionError.message, 'error');
