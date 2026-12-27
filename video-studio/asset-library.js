@@ -151,11 +151,13 @@
     ctx.restore();
   }
   function completionMessage(report) {
-    if (!report) return "You can try again if you are not satisfied with the characters and objects.";
+    if (!report) {
+      return "You can try again if you are not satisfied with the characters and objects. We have added characters and objects according to your script.";
+    }
     const c = report.added.characters.length, o = report.added.objects.length;
-    const saved = report.persisted ? "saved in this browser's local asset library" : "available for this session only";
-    return "You can try again if you are not satisfied with the characters and objects. We added " +
-      c + " character(s) and " + o + " object(s) from your script; generated asset records are " + saved + ".";
+    const saved = report.persisted ? "Your asset records are saved in this browser's local library." : "Your asset records are available for this session only.";
+    return "You can try again if you are not satisfied with the characters and objects. We have added characters and objects according to your script (" +
+      c + " character(s), " + o + " object(s)). " + saved;
   }
   load();
   global.BooterAssetLibrary = Object.freeze({ scan, drawFallback, completionMessage, getAssets: () => JSON.parse(JSON.stringify(memory)) });
