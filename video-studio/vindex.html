@@ -536,6 +536,46 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
         }
 
         // --- Load JSON into Studio ---
+        // Normalize both compact string references and detailed object references from story JSON.
+        function normalizeScenePerson(person, scene) {
+            if (typeof person === 'string') {
+                const who = person;
+                const castDef = (castMap && castMap[who]) || {};
+                return Object.assign({}, castDef, { who, mood: (scene && scene.mood) || castDef.mood || 'neutral' });
+            }
+            if (!person || typeof person !== 'object') return null;
+            const who = person.who || person.actor || person.name || person.id;
+            const castDef = who && castMap[who] ? castMap[who] : {};
+            return Object.assign({}, castDef, person, {
+                who: who || person.who,
+                mood: person.mood || (scene && scene.mood) || castDef.mood || 'neutral'
+            });
+        }
+
+        function normalizeSceneItem(item) {
+            if (typeof item === 'string') return { obj: item, label: '' };
+            if (!item || typeof item !== 'object') return null;
+            return Object.assign({}, item, {
+                obj: item.obj || item.name || item.type || item.id || '',
+                label: item.label || item.title || ''
+            });
+        }
+
+        function normalizeSceneAction(action) {
+            if (!action || typeof action !== 'object') return null;
+            const who = action.who || action.actor || action.person || action.character || '';
+            let name = String(action.do || action.action || action.pose || '').toLowerCase().trim();
+            const aliases = {
+                'walk-in': 'enter', 'walk_in': 'enter', 'walking': 'walk',
+                'scared': 'shakehead', 'shock': 'shakehead', 'surprised': 'shakehead',
+                'gesture': 'present', 'handshake': 'hug', 'celebrate': 'win',
+                'crying': 'cry', 'laugh': 'win', 'pointing': 'point',
+                'thinking': 'thinking', 'run-in': 'run'
+            };
+            name = aliases[name] || name;
+            return Object.assign({}, action, { who, do: name });
+        }
+
         function loadFromJSON() {
             try {
                 const parsed = JSON.parse(jsonInput.value);
@@ -570,11 +610,13 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
                     const autoDur = Math.max(4, Math.min(12, Math.round(spokenText.length / 11)));
                     // Characters come strictly from script (people or person)
                     let people = null;
-                    if (Array.isArray(s.people) && s.people.length > 0) {
-                        people = s.people;
-                    } else if (s.person) {
-                        people = [s.person];
-                    }
+                    const rawPeople = Array.isArray(s.people) && s.people.length > 0
+                        ? s.people : (s.person ? [s.person] : []);
+                    people = rawPeople.map(person => normalizeScenePerson(person, s)).filter(Boolean);
+                    const normalizedItems = (Array.isArray(s.items) ? s.items : [])
+                        .map(normalizeSceneItem).filter(item => item && item.obj);
+                    const normalizedActions = (Array.isArray(s.actions) ? s.actions : [])
+                        .map(normalizeSceneAction).filter(action => action && action.who && action.do);
                     return {
                         id: Date.now() + idx,
                         text: s.heading || s.quote || s.visual || `Scene ${idx + 1}`,
@@ -584,11 +626,11 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
                         bubble: s.bubble || "",
                         bubble2: s.bubble2 || "",
                         layout: s.layout || "",
-                        items: Array.isArray(s.items) ? s.items : [],
+                        items: normalizedItems,
                         number: s.number || null,
                         theme: parsed.theme || "tech",
                         people: people,
-                        actions: Array.isArray(s.actions) ? s.actions : [],
+                        actions: normalizedActions,
                         bg: s.bg ? bg : null,
                         fx: Array.isArray(s.fx) ? s.fx : [],
                         duration: Math.max(1, Number(s.duration) || autoDur),
@@ -890,6 +932,8 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
         }
 
         function drawItemCard(item, x, y, boxSize, elapsed) {
+            if (typeof item === 'string') item = { obj: item };
+            if (!item || typeof item !== 'object') return;
             ctx.save();
             const isAccent = Boolean(item.accent);
             ctx.fillStyle = '#e2e8f0';
@@ -1497,9 +1541,12 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
                 const scale = (h > w ? w / 720 : h / 720) * (count > 1 ? 0.88 : 1.0);
                 activeScene.people.forEach((p, idx) => {
                     const px = count === 1 ? (items.length > 0 ? w * 0.34 : w * 0.5) : (idx === 0 ? w * 0.29 : w * 0.71);
-                    const charActions = (activeScene.actions || []).filter(a => a.who === p.who);
+                    const charActions = (activeScene.actions || []).filter(a =>
+                        (a.who || a.actor) === p.who
+                    );
                     const actionName = charActions.length > 0
-                        ? charActions[Math.min(charActions.length - 1, Math.floor(sceneProgress * charActions.length))].do
+                        ? (charActions[Math.min(charActions.length - 1, Math.floor(sceneProgress * charActions.length))].do ||
+                           charActions[Math.min(charActions.length - 1, Math.floor(sceneProgress * charActions.length))].action || '')
                         : (p.pose || '');
                     drawCastPerson(p, px, h * 0.61, scale, elapsedSeconds, Boolean(activeScene.subtext), actionName, sceneProgress);
                 });
