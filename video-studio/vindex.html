@@ -1579,18 +1579,20 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
                     exportProgressBar.style.width = '100%';
                     mediaRecorder.stop();
                 }
-                stopAll();
+                // Recording has ended, but MP4 conversion is still running.
+                stopAll(true);
                 return;
             }
             animFrameId = requestAnimationFrame(animateLoop);
         }
 
-        function stopAll() {
+        function stopAll(preserveExportOverlay = false) {
             isPlaying = false;
             isRecording = false;
             lastSpokenSceneIndex = -1;
             recordingBadge.classList.add('hidden');
-            recordingOverlay.classList.add('hidden');
+            // Keep the export overlay visible while the recorded WebM is converted to MP4.
+            if (!preserveExportOverlay) recordingOverlay.classList.add('hidden');
             if (animFrameId) cancelAnimationFrame(animFrameId);
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
             if (audioElement) {
@@ -1694,9 +1696,12 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
                         recordingOverlay.classList.remove('hidden');
                         exportPercentText.textContent = 'Preparing MP4…';
                         exportProgressBar.style.width = '65%';
-                        showStatus("Converting video to MP4. Please keep this tab open…", 'info');
+                        exportPercentText.textContent = 'Loading MP4 encoder…';
+                        exportProgressBar.style.width = '65%';
+                        showStatus("Recording complete. Loading MP4 converter… Please keep this tab open.", 'info');
 
                         const encoder = await loadMp4Encoder();
+                        exportPercentText.textContent = '65%';
                         const { ffmpeg, coreURL, wasmURL, workerBlobURL } = encoder;
                         ffmpeg.on("progress", ({ progress }) => {
                             const percent = 65 + Math.round(Math.max(0, Math.min(1, progress)) * 34);
