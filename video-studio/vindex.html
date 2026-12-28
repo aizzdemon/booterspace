@@ -128,10 +128,30 @@
                     </select>
                 </div>
 
-                <!-- Background Music Upload -->
-                <div class="mt-3">
-                    <label class="text-xs text-slate-400 block mb-1">Background Music (MP3 / WAV - Optional)</label>
-                    <input type="file" id="audioUpload" accept="audio/*" class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-indigo-400 hover:file:bg-slate-700 cursor-pointer">
+                <!-- Hindi Voice Preview -->
+                <div class="mt-3 rounded-xl border border-slate-700 bg-slate-950/70 p-3">
+                    <label for="voiceSelect" class="text-xs text-slate-300 block mb-1">Hindi Voice Sample (Device voices)</label>
+                    <div class="flex gap-2">
+                        <select id="voiceSelect" class="min-w-0 flex-1 bg-slate-800 border border-slate-700 text-sm rounded-lg px-3 py-2 text-white">
+                            <option value="">Loading Hindi voices…</option>
+                        </select>
+                        <button id="previewVoiceBtn" type="button" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">▶ Sample</button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-2">Sample is played using voices available on your phone/PC. Voice availability depends on your browser and device.</p>
+                </div>
+
+                <!-- Audio Uploads -->
+                <div class="mt-3 space-y-3">
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-1">Hindi Narration Audio (MP3 / WAV)</label>
+                        <input type="file" id="narrationUpload" accept="audio/*" class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-emerald-400 hover:file:bg-slate-700 cursor-pointer">
+                        <p class="text-[11px] text-slate-500 mt-1">Generate a free Hindi voiceover, download MP3/WAV, then upload it here. It will be mixed into the MP4.</p>
+                        <a href="https://www.rescroll.ai/tools/hindi-text-to-speech" target="_blank" rel="noopener noreferrer" class="text-xs text-emerald-400 hover:text-emerald-300 underline">Open free Hindi TTS generator ↗</a>
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-1">Background Music (MP3 / WAV - Optional)</label>
+                        <input type="file" id="audioUpload" accept="audio/*" class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-indigo-400 hover:file:bg-slate-700 cursor-pointer">
+                    </div>
                 </div>
             </section>
 
@@ -439,9 +459,12 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
         let startTime = 0;
         let lastSpokenSceneIndex = -1;
         let audioElement = null;
+        let narrationAudioElement = null;
         let audioCtx = null;
         let audioSourceNode = null;
+        let narrationSourceNode = null;
         let audioDestinationNode = null;
+        let selectedHindiVoice = null;
         let mediaRecorder = null;
         let recordedChunks = [];
 
@@ -455,6 +478,9 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
         const toggleVoiceBtn = document.getElementById('toggleVoiceBtn');
         const aspectRatioSelect = document.getElementById('aspectRatio');
         const audioUpload = document.getElementById('audioUpload');
+        const narrationUpload = document.getElementById('narrationUpload');
+        const voiceSelect = document.getElementById('voiceSelect');
+        const previewVoiceBtn = document.getElementById('previewVoiceBtn');
         const playPreviewBtn = document.getElementById('playPreviewBtn');
         const stopPreviewBtn = document.getElementById('stopPreviewBtn');
         const exportVideoBtn = document.getElementById('exportVideoBtn');
@@ -506,11 +532,66 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
             if (!isPlaying && !isRecording) drawFrame(0);
         }
 
+        function getHindiVoices() {
+            if (!('speechSynthesis' in window)) return [];
+            return window.speechSynthesis.getVoices().filter(v =>
+                /^hi([_-]|$)/i.test(v.lang || '') || /hindi/i.test(v.name || '')
+            );
+        }
+
+        function populateHindiVoices() {
+            if (!voiceSelect) return;
+            const voices = getHindiVoices();
+            const previous = selectedHindiVoice;
+            voiceSelect.innerHTML = '';
+            if (!voices.length) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'No Hindi voice found on this device';
+                voiceSelect.appendChild(opt);
+                selectedHindiVoice = null;
+                return;
+            }
+            voices.forEach((voice, index) => {
+                const opt = document.createElement('option');
+                opt.value = String(index);
+                opt.textContent = voice.name + ' (' + voice.lang + ')';
+                voiceSelect.appendChild(opt);
+            });
+            const chosenIndex = voices.findIndex(v => v.name === previous);
+            voiceSelect.value = String(chosenIndex >= 0 ? chosenIndex : 0);
+            selectedHindiVoice = voices[Number(voiceSelect.value)] || voices[0];
+        }
+
         function speakHindi(text) {
             if (!voiceEnabled || !text || !('speechSynthesis' in window)) return;
             window.speechSynthesis.cancel();
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = 'hi-IN';
+            utter.rate = 0.95;
+            const voices = getHindiVoices();
+            if (selectedHindiVoice && voices.some(v => v.name === selectedHindiVoice.name)) {
+                utter.voice = voices.find(v => v.name === selectedHindiVoice.name);
+            }
+            window.speechSynthesis.speak(utter);
+        }
+
+        function previewHindiVoice() {
+            if (!('speechSynthesis' in window)) {
+                showStatus('Speech preview is not supported in this browser.', 'error');
+                return;
+            }
+            const voices = getHindiVoices();
+            const index = Number(voiceSelect.value);
+            selectedHindiVoice = voices[index] || voices[0] || null;
+            if (!selectedHindiVoice) {
+                showStatus('No Hindi voice is installed or available. Use the free Hindi TTS generator to create an audio file.', 'error');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance('नमस्ते! यह BooterSpace Video Studio की हिंदी आवाज़ का नमूना है।');
+            utter.lang = selectedHindiVoice.lang || 'hi-IN';
+            utter.voice = selectedHindiVoice;
             utter.rate = 0.95;
             window.speechSynthesis.speak(utter);
         }
@@ -1646,6 +1727,10 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
                 audioElement.pause();
                 audioElement.currentTime = 0;
             }
+            if (narrationAudioElement) {
+                narrationAudioElement.pause();
+                narrationAudioElement.currentTime = 0;
+            }
         }
 
         // Load the browser-based FFmpeg encoder used to create a real MP4 file.
@@ -1707,23 +1792,38 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
 
                 const canvasStream = canvas.captureStream(30);
                 let finalStream = canvasStream;
+                const hasAudio = Boolean(audioElement || narrationAudioElement);
 
-                if (audioElement) {
+                if (hasAudio) {
                     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                    // Reuse the media source nodes: a media element can only be
-                    // passed to createMediaElementSource() once.
-                    if (!audioSourceNode) {
+                    if (!audioDestinationNode) audioDestinationNode = audioCtx.createMediaStreamDestination();
+
+                    // Mix narration and background music into one recorded audio track.
+                    // Each media element gets its own source node (created only once).
+                    if (audioElement && !audioSourceNode) {
                         audioSourceNode = audioCtx.createMediaElementSource(audioElement);
-                        audioDestinationNode = audioCtx.createMediaStreamDestination();
                         audioSourceNode.connect(audioDestinationNode);
                         audioSourceNode.connect(audioCtx.destination);
                     }
+                    if (narrationAudioElement && !narrationSourceNode) {
+                        narrationSourceNode = audioCtx.createMediaElementSource(narrationAudioElement);
+                        narrationSourceNode.connect(audioDestinationNode);
+                        narrationSourceNode.connect(audioCtx.destination);
+                    }
+
                     finalStream = new MediaStream([
                         ...canvasStream.getVideoTracks(),
                         ...audioDestinationNode.stream.getAudioTracks()
                     ]);
                     if (audioCtx.state === 'suspended') await audioCtx.resume();
-                    await audioElement.play();
+                    if (audioElement) {
+                        audioElement.currentTime = 0;
+                        await audioElement.play();
+                    }
+                    if (narrationAudioElement) {
+                        narrationAudioElement.currentTime = 0;
+                        await narrationAudioElement.play();
+                    }
                 }
 
                 recordedChunks = [];
@@ -1759,7 +1859,7 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
                         await ffmpeg.exec([
                             "-i", "input.webm", "-c:v", "libx264", "-preset", "ultrafast",
                             "-crf", "23", "-pix_fmt", "yuv420p",
-                            ...(audioElement ? ["-c:a", "aac", "-b:a", "128k"] : ["-an"]),
+                            ...((audioElement || narrationAudioElement) ? ["-c:a", "aac", "-b:a", "160k"] : ["-an"]),
                             "-movflags", "+faststart", "output.mp4"
                         ]);
                         const output = await ffmpeg.readFile("output.mp4");
@@ -1821,15 +1921,44 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
             if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
         });
 
+        voiceSelect.addEventListener('change', () => {
+            const voices = getHindiVoices();
+            selectedHindiVoice = voices[Number(voiceSelect.value)] || null;
+        });
+        previewVoiceBtn.addEventListener('click', previewHindiVoice);
+        if ('speechSynthesis' in window) {
+            populateHindiVoices();
+            window.speechSynthesis.onvoiceschanged = populateHindiVoices;
+        } else {
+            voiceSelect.innerHTML = '<option value="">Speech preview unavailable</option>';
+        }
+
+        narrationUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (narrationAudioElement) {
+                narrationAudioElement.pause();
+                URL.revokeObjectURL(narrationAudioElement.src);
+            }
+            narrationSourceNode = null;
+            narrationAudioElement = new Audio(URL.createObjectURL(file));
+            narrationAudioElement.loop = false;
+            narrationAudioElement.volume = 1;
+            showStatus('Hindi narration loaded. It will be mixed into the exported MP4.', 'success');
+        });
+
         audioUpload.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (!file) return;
-            if (audioElement) { audioElement.pause(); URL.revokeObjectURL(audioElement.src); }
+            if (audioElement) {
+                audioElement.pause();
+                URL.revokeObjectURL(audioElement.src);
+            }
             audioSourceNode = null;
-            audioDestinationNode = null;
             audioElement = new Audio(URL.createObjectURL(file));
             audioElement.loop = true;
-            showStatus("Background music loaded!", 'success');
+            audioElement.volume = 0.22;
+            showStatus('Background music loaded (volume set lower under narration).', 'success');
         });
 
         addSceneBtn.addEventListener('click', () => {
