@@ -655,7 +655,7 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
             if (typeof item === 'string') return { obj: item, label: '' };
             if (!item || typeof item !== 'object') return null;
             return Object.assign({}, item, {
-                obj: item.obj || item.name || item.type || item.id || '',
+                obj: item.obj || item.object || item.asset || item.icon || item.name || item.type || item.id || '',
                 label: item.label || item.title || ''
             });
         }
@@ -807,7 +807,13 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
 
         // --- Flat Vector Object Renderer (computer, mouse, wire, camera, eye, chip, etc.) ---
         function drawVectorObject(objName, x, y, size, elapsed) {
-            const name = (objName || '').toLowerCase();
+            const rawName = String(objName || '').toLowerCase().trim();
+            const name = ({
+                'cell tower': 'tower', 'cellular tower': 'tower',
+                'mobile tower': 'tower', 'network tower': 'tower',
+                'telecom tower': 'tower', 'cell_site': 'tower',
+                'cell-site': 'tower', 'base station': 'tower'
+            })[rawName] || rawName.replace(/\\s+/g, '-');
             ctx.save();
             ctx.translate(x, y);
             const r = size / 2;
@@ -1663,8 +1669,20 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
 
             // Render flat vector items/cards based on layout
             const items = activeScene.items || [];
-            if (items.length > 0 && activeScene.layout !== 'person' && activeScene.layout !== 'scene') {
-                if (activeScene.layout === 'duo' && items.length >= 2) {
+            if (items.length > 0) {
+                if (activeScene.layout === 'scene' || activeScene.layout === 'person') {
+                    // Scene/person layouts previously skipped items entirely. Keep props visible
+                    // around the character instead of silently dropping them.
+                    const visible = items.slice(0, 4);
+                    const boxSize = Math.min(w * 0.29, 180);
+                    visible.forEach((item, idx) => {
+                        const col = idx % 2;
+                        const row = Math.floor(idx / 2);
+                        const ix = col === 0 ? w * 0.22 : w * 0.78;
+                        const iy = row === 0 ? h * 0.24 : h * 0.48;
+                        drawItemCard(item, ix, iy, boxSize, elapsedSeconds);
+                    });
+                } else if (activeScene.layout === 'duo' && items.length >= 2) {
                     const boxSize = Math.min(w * 0.38, 250);
                     const pairCount = Math.ceil(items.length / 2);
                     const pairIndex = Math.min(pairCount - 1, Math.floor(sceneProgress * pairCount));
