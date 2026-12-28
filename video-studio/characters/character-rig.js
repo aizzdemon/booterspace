@@ -1,10 +1,13 @@
 /* BooterSpace Character Rig
- * Phase 1: reusable skeleton metrics and transform helpers.
- * Classic-script compatible; exposes window.CharacterRig.
+ * - Phase 2: reusable skeleton metrics, pose utilities, presets, and transform helpers.
+ * - Classic-script compatible; exposes window.CharacterRig.
  */
 (function (global) {
   "use strict";
 
+  // ---------------------------------------------------------------------------
+  // Defaults & Base Dimensions
+  // ---------------------------------------------------------------------------
   const DEFAULT_PROPORTIONS = Object.freeze({
     headScale: 1,
     torsoScale: 1,
@@ -17,8 +20,8 @@
     torsoWidth: 36,
     neckLength: 12,
     headRadius: 29,
-    shoulderY: 49,
     shoulderX: 19,
+    shoulderOffsetFromTop: 9,
     upperArmLength: 27,
     forearmLength: 25,
     handRadius: 6,
@@ -29,15 +32,50 @@
     footHeight: 12
   });
 
+  const JOINT_NAMES = Object.freeze([
+    "torso",
+    "head",
+    "leftShoulder",
+    "leftElbow",
+    "rightShoulder",
+    "rightElbow",
+    "leftHip",
+    "leftKnee",
+    "rightHip",
+    "rightKnee",
+    "leftAnkle",
+    "rightAnkle"
+  ]);
+
+  // ---------------------------------------------------------------------------
+  // Math & Validation Helpers
+  // ---------------------------------------------------------------------------
+  const DEG_TO_RAD = Math.PI / 180;
+
   function number(value, fallback) {
     const n = Number(value);
     return Number.isFinite(n) ? n : fallback;
   }
 
-  function positiveScale(value, fallback) {
-    return Math.max(0.1, Math.min(4, number(value, fallback)));
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
   }
 
+  function positiveScale(value, fallback) {
+    return clamp(number(value, fallback), 0.1, 4);
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function degToRad(degrees) {
+    return number(degrees, 0) * DEG_TO_RAD;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Proportions & Skeleton Metrics
+  // ---------------------------------------------------------------------------
   function normalizeProportions(input) {
     const p = input && typeof input === "object" ? input : {};
     return {
@@ -52,74 +90,196 @@
     const p = normalizeProportions(proportions);
     const torsoLength = BASE.torsoLength * p.torsoScale;
     const torsoWidth = BASE.torsoWidth * p.torsoScale;
+    const neckLength = BASE.neckLength * p.headScale;
     const upperLegLength = BASE.upperLegLength * p.legScale;
     const lowerLegLength = BASE.lowerLegLength * p.legScale;
     const footHeight = BASE.footHeight * p.legScale;
     const pelvisY = -(upperLegLength + lowerLegLength + footHeight);
-    const armLengthScale = p.armScale;
-    const shoulderY = -torsoLength + BASE.shoulderY * p.torsoScale;
+    const shoulderY = torsoLength - BASE.shoulderOffsetFromTop * p.torsoScale;
 
     return {
       proportions: p,
       groundY: 0,
+      totalHeight: Math.abs(pelvisY) + torsoLength + neckLength + BASE.headRadius * p.headScale * 2,
       pelvis: { x: 0, y: pelvisY },
       torso: { x: 0, y: pelvisY, length: torsoLength, width: torsoWidth },
-      neck: { x: 0, y: torsoLength, length: BASE.neckLength * p.headScale },
-      head: { x: 0, y: torsoLength + BASE.neckLength * p.headScale, radius: BASE.headRadius * p.headScale },
+      neck: { x: 0, y: torsoLength, length: neckLength },
+      head: {
+        x: 0,
+        y: torsoLength + neckLength,
+        radius: BASE.headRadius * p.headScale
+      },
       shoulders: {
-        left: { x: -BASE.shoulderX * p.torsoScale, y: torsoLength - 9 * p.torsoScale },
-        right: { x: BASE.shoulderX * p.torsoScale, y: torsoLength - 9 * p.torsoScale }
+        left: { x: -BASE.shoulderX * p.torsoScale, y: shoulderY },
+        right: { x: BASE.shoulderX * p.torsoScale, y: shoulderY }
       },
       arms: {
-        left: { upperLength: BASE.upperArmLength * armLengthScale, lowerLength: BASE.forearmLength * armLengthScale, handRadius: BASE.handRadius * armLengthScale },
-        right: { upperLength: BASE.upperArmLength * armLengthScale, lowerLength: BASE.forearmLength * armLengthScale, handRadius: BASE.handRadius * armLengthScale }
+        left: {
+          upperLength: BASE.upperArmLength * p.armScale,
+          lowerLength: BASE.forearmLength * p.armScale,
+          handRadius: BASE.handRadius * p.armScale
+        },
+        right: {
+          upperLength: BASE.upperArmLength * p.armScale,
+          lowerLength: BASE.forearmLength * p.armScale,
+          handRadius: BASE.handRadius * p.armScale
+        }
       },
       legs: {
         left: {
           hip: { x: -BASE.hipX * p.legScale, y: pelvisY },
-          upperLength: upperLegLength, lowerLength: lowerLegLength,
-          footLength: BASE.footLength * p.legScale, footHeight
+          upperLength: upperLegLength,
+          lowerLength: lowerLegLength,
+          footLength: BASE.footLength * p.legScale,
+          footHeight
         },
         right: {
           hip: { x: BASE.hipX * p.legScale, y: pelvisY },
-          upperLength: upperLegLength, lowerLength: lowerLegLength,
-          footLength: BASE.footLength * p.legScale, footHeight
+          upperLength: upperLegLength,
+          lowerLength: lowerLegLength,
+          footLength: BASE.footLength * p.legScale,
+          footHeight
         }
       }
     };
   }
 
+  // ---------------------------------------------------------------------------
+  // Pose Normalization, Cloning & Interpolation
+  // ---------------------------------------------------------------------------
   function normalizePose(input) {
     const pose = input && typeof input === "object" ? input : {};
-    const angles = pose.angles && typeof pose.angles === "object" ? pose.angles : {};
-    const root = pose.root && typeof pose.root === "object" ? pose.root : {};
+    const rawAngles = pose.angles && typeof pose.angles === "object" ? pose.angles : {};
+    const rawRoot = pose.root && typeof pose.root === "object" ? pose.root : {};
+    const rawDepth = pose.depth && typeof pose.depth === "object" ? pose.depth : null;
+
+    const angles = {};
+    for (let i = 0; i < JOINT_NAMES.length; i++) {
+      const joint = JOINT_NAMES[i];
+      angles[joint] = number(rawAngles[joint], 0);
+    }
+
     return {
       root: {
-        x: number(root.x, 0),
-        y: number(root.y, 0),
-        rotation: number(root.rotation, 0)
+        x: number(rawRoot.x, 0),
+        y: number(rawRoot.y, 0),
+        rotation: number(rawRoot.rotation, 0)
       },
-      angles: {
-        torso: number(angles.torso, 0),
-        head: number(angles.head, 0),
-        leftShoulder: number(angles.leftShoulder, 0),
-        leftElbow: number(angles.leftElbow, 0),
-        rightShoulder: number(angles.rightShoulder, 0),
-        rightElbow: number(angles.rightElbow, 0),
-        leftHip: number(angles.leftHip, 0),
-        leftKnee: number(angles.leftKnee, 0),
-        rightHip: number(angles.rightHip, 0),
-        rightKnee: number(angles.rightKnee, 0),
-        leftAnkle: number(angles.leftAnkle, 0),
-        rightAnkle: number(angles.rightAnkle, 0)
-      },
+      angles,
       depth: {
-        leftArmInFront: !!(pose.depth && pose.depth.leftArmInFront),
-        rightArmInFront: pose.depth ? pose.depth.rightArmInFront !== false : true
+        leftArmInFront: Boolean(rawDepth && rawDepth.leftArmInFront),
+        rightArmInFront: rawDepth ? rawDepth.rightArmInFront !== false : true
       }
     };
   }
 
+  function clonePose(pose) {
+    const n = normalizePose(pose);
+    return {
+      root: { x: n.root.x, y: n.root.y, rotation: n.root.rotation },
+      angles: Object.assign({}, n.angles),
+      depth: {
+        leftArmInFront: n.depth.leftArmInFront,
+        rightArmInFront: n.depth.rightArmInFront
+      }
+    };
+  }
+
+  function lerpPose(fromPose, toPose, t) {
+    const a = normalizePose(fromPose);
+    const b = normalizePose(toPose);
+    const k = clamp(number(t, 0), 0, 1);
+
+    const angles = {};
+    for (let i = 0; i < JOINT_NAMES.length; i++) {
+      const joint = JOINT_NAMES[i];
+      angles[joint] = lerp(a.angles[joint], b.angles[joint], k);
+    }
+
+    return {
+      root: {
+        x: lerp(a.root.x, b.root.x, k),
+        y: lerp(a.root.y, b.root.y, k),
+        rotation: lerp(a.root.rotation, b.root.rotation, k)
+      },
+      angles,
+      depth: k < 0.5 ? Object.assign({}, a.depth) : Object.assign({}, b.depth)
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Built-in Pose Presets
+  // ---------------------------------------------------------------------------
+  const POSE_PRESETS = Object.freeze({
+    idle: normalizePose({
+      angles: {
+        leftShoulder: -10,
+        leftElbow: -8,
+        rightShoulder: 10,
+        rightElbow: 8
+      }
+    }),
+    wave: normalizePose({
+      angles: {
+        head: -6,
+        leftShoulder: -12,
+        leftElbow: -10,
+        rightShoulder: 135,
+        rightElbow: 30
+      }
+    }),
+    walkA: normalizePose({
+      angles: {
+        torso: 4,
+        leftShoulder: 28,
+        leftElbow: -18,
+        rightShoulder: -28,
+        rightElbow: -12,
+        leftHip: -24,
+        leftKnee: 16,
+        rightHip: 22,
+        rightKnee: 6
+      }
+    }),
+    walkB: normalizePose({
+      angles: {
+        torso: 4,
+        leftShoulder: -28,
+        leftElbow: -12,
+        rightShoulder: 28,
+        rightElbow: -18,
+        leftHip: 22,
+        leftKnee: 6,
+        rightHip: -24,
+        rightKnee: 16
+      }
+    }),
+    celebrate: normalizePose({
+      angles: {
+        head: -4,
+        leftShoulder: -145,
+        leftElbow: -15,
+        rightShoulder: 145,
+        rightElbow: 15,
+        leftHip: -8,
+        rightHip: 8
+      }
+    }),
+    think: normalizePose({
+      angles: {
+        head: 10,
+        torso: -3,
+        leftShoulder: -12,
+        leftElbow: -20,
+        rightShoulder: 42,
+        rightElbow: 105
+      }
+    })
+  });
+
+  // ---------------------------------------------------------------------------
+  // Canvas Context Transform Helpers
+  // ---------------------------------------------------------------------------
   function withSavedContext(ctx, callback) {
     if (!ctx || typeof callback !== "function") return;
     ctx.save();
@@ -141,9 +301,14 @@
   global.CharacterRig = Object.freeze({
     BASE,
     DEFAULT_PROPORTIONS,
+    JOINT_NAMES,
+    POSE_PRESETS,
+    degToRad,
     normalizeProportions,
     buildSkeletonMetrics,
     normalizePose,
+    clonePose,
+    lerpPose,
     withSavedContext,
     rotateAt
   });
