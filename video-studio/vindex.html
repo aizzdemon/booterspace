@@ -155,6 +155,22 @@
                 </div>
             </section>
 
+            <!-- Local Personal Asset Library -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <h2 class="text-sm font-semibold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Local Personal Asset Library</h2>
+                    <span id="localAssetCount" class="text-xs text-emerald-300">Loading…</span>
+                </div>
+                <p class="text-xs text-slate-400 mb-3">आपके बनाए characters और objects इसी browser/device में सेव होंगे। GitHub पर upload नहीं होंगे।</p>
+                <div class="flex flex-wrap gap-2">
+                    <button id="refreshLocalAssets" type="button" class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white">Refresh</button>
+                    <button id="exportLocalAssets" type="button" class="px-3 py-2 rounded-lg bg-indigo-600 text-xs font-semibold text-white">Export ZIP</button>
+                    <label class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white cursor-pointer">Import ZIP<input id="importLocalAssets" type="file" accept=".zip,application/zip" class="hidden"></label>
+                </div>
+                <p id="localAssetStatus" role="status" class="text-[11px] text-slate-400 mt-2">Assets are stored locally on this device.</p>
+                <div id="localAssetList" class="mt-3 grid gap-2 max-h-56 overflow-y-auto"></div>
+            </section>
+
             <!-- Scenes Editor List -->
             <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
                 <div class="flex items-center justify-between mb-3">
@@ -201,6 +217,8 @@
     <script src="./characters/character-rig.js"></script>
     <script src="./characters/character-renderer.js"></script>
     <script src="./asset-library.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="./local-assets.js"></script>
     <script>
         // --- GPT AI Prompt Guide ---
         const gptPromptGuide = `You are a viral short-video director and scriptwriter for the "Zed-King AI Video Maker" website (Flat Vector style).
@@ -669,6 +687,9 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
                 castMap = parsed.cast || {};
                 window.__booterAssetReport = window.BooterAssetLibrary
                     ? window.BooterAssetLibrary.scan(parsed) : null;
+                if (window.BooterLocalAssets && window.BooterAssetLibrary) {
+                    window.BooterLocalAssets.capture(window.BooterAssetLibrary.getAssets());
+                }
 
                 if (parsed.size && ['9:16', '16:9', '4:5', '1:1'].includes(parsed.size)) {
                     aspectRatioSelect.value = parsed.size;
@@ -2002,6 +2023,7 @@ OBJECT NAMES (use exactly these names): phone, laptop, computer, chip, wifi, bat
             aiPromptText.value = gptPromptGuide;
             jsonInput.value = JSON.stringify(defaultJSON, null, 2);
             loadFromJSON();
+            if (window.BooterLocalAssets) window.BooterLocalAssets.init();
         };
     </script>
 </body>
